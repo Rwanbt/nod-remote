@@ -108,11 +108,6 @@ body {
   height: 100dvh;
   margin-top: calc(-1 * var(--desktop-titlebar-height));
 }
-@media (max-width: 760px) {
-  .desktop-titlebar {
-    z-index: 25;
-  }
-}
 :root[data-desktop='true'] .main-workspace {
   padding-top: var(--desktop-titlebar-height);
 }
@@ -1725,4 +1720,61 @@ select.input {
   font-size: var(--text-control);
   line-height: 1.5;
   text-align: center;
+}
+
+@media (max-width: 760px) {
+  :root[data-desktop='true'] body {
+    padding-top: 0;
+  }
+  :root[data-desktop='true'] .app-shell {
+    margin-top: 0;
+  }
+  :root[data-desktop='true'] .main-workspace {
+    padding-top: 0;
+  }
+  :root[data-desktop='true'] .desktop-titlebar {
+    height: 0;
+    overflow: visible;
+    pointer-events: none;
+    -webkit-app-region: no-drag;
+    z-index: 25;
+  }
+  :root[data-desktop='true'] .desktop-menu {
+    top: 8px;
+    pointer-events: auto;
+  }
+  :root[data-desktop='true'] .sidebar {
+    height: 48px;
+    padding: 0 calc(16px + var(--window-controls-width) + 44px) 0 16px;
+    align-items: center;
+    -webkit-app-region: drag;
+  }
+  :root[data-desktop='true'] .sidebar :is(button, a, input, [role='button']) {
+    -webkit-app-region: no-drag;
+  }
+  :root[data-desktop='true'] .main-settings > .settings-page {
+    top: var(--settings-nav-height);
+  }
+}
+
+@media (max-width: 560px) {
+  :root[data-desktop='true'] .desktop-menu {
+    display: none;
+  }
+  :root[data-desktop='true'] .sidebar {
+    padding-right: calc(16px + var(--window-controls-width));
+  }
+}
+
+@media (max-width: 460px) {
+  :root[data-desktop='true'] .bot-nav {
+    gap: 4px;
+  }
+  :root[data-desktop='true'] .bot-foot {
+    gap: 4px;
+  }
+  :root[data-desktop='true'] .bot-foot-item,
+  :root[data-desktop='true'] .bot-top button {
+    width: 32px;
+  }
 }
