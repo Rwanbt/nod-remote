@@ -57,6 +57,8 @@ NOD_DATA_ROOT="$HOME/.local/share/nod-fork/profiles/local" PORT=4310 node remote
 
 Start both with the same port. `NOD_DATA_ROOT` is the app's profile folder, where the companion reads `access-key` and keeps `remote/` beside it. Without `NOD_DESKTOP_PORT`, the app picks a free port and the companion has to be started with that port.
 
+In the desktop app, **Settings → Mobile access → Open mobile access panel** opens the panel in its own Nod window. From a source install, the same button opens it in the browser.
+
 ## What the tunnel exposes
 
 Only paired devices pass. Every request without a valid device token is sent to the pairing page, apart from the web app manifest, its icons and the service worker. The panel and its actions answer only on loopback and require the panel's own request header, so a website in another tab cannot generate a pairing code or revoke a device.
