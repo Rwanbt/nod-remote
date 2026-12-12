@@ -5,9 +5,9 @@ import {
   ListChecks,
   Mic,
   Monitor,
-  Scan,
   Settings,
   ShieldCheck,
+  Smartphone,
 } from '../components/icons';
 
 export const settingsSections = [
@@ -23,7 +23,7 @@ export const settingsSections = [
     path: '/settings/computer-use',
     icon: Monitor,
   },
-  { id: 'mobile', label: 'Mobile access', path: '/settings/mobile', icon: Scan },
+  { id: 'mobile', label: 'Mobile access', path: '/settings/mobile', icon: Smartphone },
   { id: 'privacy', label: 'Privacy & data', path: '/settings/privacy', icon: ShieldCheck },
 ] as const;
 

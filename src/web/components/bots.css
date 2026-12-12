@@ -1028,11 +1028,22 @@ button.panel-row-head {
 @media (max-width: 900px) {
   .main-settings {
     display: block;
+    --settings-nav-height: 70px;
   }
   .settings-nav {
+    position: relative;
+    z-index: 22;
     overflow-x: auto;
+    scrollbar-width: none;
     border-right: 0;
     border-bottom: 1px solid var(--border);
+    background: var(--canvas);
+  }
+  .settings-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .main-settings > .settings-page {
+    top: calc(var(--desktop-titlebar-height, 0px) + var(--settings-nav-height));
   }
   .settings-nav-links {
     position: static;

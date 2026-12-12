@@ -16,6 +16,7 @@ import {
   ListOrdered as LucideListOrdered,
   MapPin as LucideMapPin,
   Monitor as LucideMonitor,
+  Smartphone as LucideSmartphone,
   Moon as LucideMoon,
   Pause as LucidePause,
   Plane as LucidePlane,
@@ -194,6 +195,7 @@ export const ListOrdered = lucide(LucideListOrdered);
 export const MapPin = lucide(LucideMapPin);
 export const Merge = lucide(LucideMerge);
 export const Monitor = lucide(LucideMonitor);
+export const Smartphone = lucide(LucideSmartphone);
 export const Moon = lucide(LucideMoon);
 export const Pause = lucide(LucidePause);
 export const Plane = lucide(LucidePlane);
