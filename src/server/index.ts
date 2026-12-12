@@ -93,7 +93,7 @@ if (!desktopMode && process.env.NODE_ENV !== 'production') {
   await app.register((await import('@fastify/static')).default, {
     root: webRoot,
     index: 'index.html',
-    wildcard: false,
+    wildcard: true,
     setHeaders: (response, filePath) => {
       if (filePath.split(/[\\/]/).includes('assets'))
         response.header('cache-control', 'public, max-age=31536000, immutable');
