@@ -17,6 +17,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import app.nod.databinding.ActivityBrowserBinding
 import kotlin.math.roundToInt
@@ -32,7 +33,6 @@ class BrowserActivity : NodActivity() {
 
     private lateinit var binding: ActivityBrowserBinding
     private lateinit var store: ServerStore
-    private lateinit var serverName: String
     private var serverUrl: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,14 +42,11 @@ class BrowserActivity : NodActivity() {
         binding.root.applySystemBarPadding(includeIme = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
         setLightSystemBars(!isNightMode())
         store = ServerStore(this)
-        serverName = intent.getStringExtra(EXTRA_NAME).orEmpty()
         serverUrl = savedInstanceState?.getString(STATE_URL) ?: intent.getStringExtra(EXTRA_URL).orEmpty()
-        binding.title.text = serverName.ifEmpty { getString(R.string.app_name) }
-        updateHostLabel()
         configureWebView()
-        binding.back.setOnClickListener { finish() }
-        binding.reload.setOnClickListener { reload() }
-        binding.share.setOnClickListener { share() }
+        binding.refresh.setColorSchemeColors(ContextCompat.getColor(this, R.color.nod_accent))
+        binding.refresh.setProgressBackgroundColorSchemeColor(ContextCompat.getColor(this, R.color.nod_surface))
+        binding.refresh.setOnRefreshListener { reload() }
         binding.retry.setOnClickListener { reload() }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -115,6 +112,7 @@ class BrowserActivity : NodActivity() {
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
+                binding.refresh.isRefreshing = false
                 CookieManager.getInstance().flush()
                 val current = view?.url ?: return
                 if (!current.startsWith("about:")) rememberUrl(current)
@@ -164,27 +162,10 @@ class BrowserActivity : NodActivity() {
         if (!sameOrigin || !previous.path.orEmpty().endsWith(PAIRING_PATH)) return
         val updated = store.updateUrl(serverUrl, current) ?: return
         serverUrl = updated
-        updateHostLabel()
-    }
-
-    private fun updateHostLabel() {
-        val host = serverUrl.toUri().host.orEmpty()
-        binding.host.text = host
-        binding.host.visibility = if (host.isEmpty()) View.GONE else View.VISIBLE
-    }
-
-    private fun share() {
-        val url = binding.webView.url ?: serverUrl
-        if (url.isEmpty()) return
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, serverName)
-            putExtra(Intent.EXTRA_TEXT, url)
-        }
-        startActivity(Intent.createChooser(send, getString(R.string.browser_share_chooser)))
     }
 
     private fun showError(description: String, code: Int) {
+        binding.refresh.isRefreshing = false
         binding.errorMessage.setText(R.string.browser_error_body)
         if (description.isEmpty()) {
             binding.errorDetail.visibility = View.GONE
