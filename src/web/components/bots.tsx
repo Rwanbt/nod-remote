@@ -425,6 +425,7 @@ export function BotNav({
   onNavigate,
   onSettings,
   rail = false,
+  actionsRef,
 }: {
   bots: Bot[];
   activity?: Activity[];
@@ -439,6 +440,7 @@ export function BotNav({
   onNavigate(path: string): void;
   onSettings(): void;
   rail?: boolean;
+  actionsRef?(element: HTMLElement | null): void;
 }) {
   const t = useT();
   const known = useRef<Set<string> | null>(null);
@@ -503,7 +505,7 @@ export function BotNav({
         <Button variant="ghost" size="icon" aria-label={t('New nod')} onClick={newBot}>
           <Plus size={16} aria-hidden="true" />
         </Button>
-        <span className="bot-chat-menu-slot" id="nod-chat-actions" />
+        <span className="bot-chat-menu-slot" ref={actionsRef} />
       </div>
       <Tooltip
         content={rail ? 'Nod' : undefined}
@@ -684,21 +686,19 @@ export function BotNav({
 export function ChatTop({
   bot,
   active = true,
+  slot: actionsSlot,
   toolsRef,
 }: {
   bot?: Bot;
   active?: boolean;
+  slot?: HTMLElement | null;
   toolsRef?(element: HTMLDivElement | null): void;
 }) {
   const panel = useContext(PanelContext);
   const t = useT();
   const summary = bot ? bot.job || t('No job yet') : t('Your main assistant');
   const [open, setOpen] = useState(false);
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const header = useRef<HTMLElement>(null);
-  useEffect(() => {
-    setSlot(document.getElementById('nod-chat-actions'));
-  }, []);
   useEffect(() => {
     if (!active) setOpen(false);
   }, [active]);
@@ -707,7 +707,7 @@ export function ChatTop({
     const dismiss = (event: globalThis.PointerEvent) => {
       const target = event.target as Element | null;
       if (!target) return;
-      if (header.current?.contains(target) || slot?.contains(target)) return;
+      if (header.current?.contains(target) || actionsSlot?.contains(target)) return;
       if (target.closest('.dialog-portal')) return;
       setOpen(false);
     };
@@ -721,11 +721,11 @@ export function ChatTop({
       document.removeEventListener('pointerdown', dismiss, true);
       document.removeEventListener('keydown', key, true);
     };
-  }, [open, slot]);
+  }, [open, actionsSlot]);
   return (
     <>
       {active &&
-        slot &&
+        actionsSlot &&
         createPortal(
           <Button
             variant="ghost"
@@ -739,7 +739,7 @@ export function ChatTop({
           >
             <Ellipsis size={16} aria-hidden="true" />
           </Button>,
-          slot,
+          actionsSlot,
         )}
       <header className="chat-top" id="chat-top" ref={header} data-open={open || undefined}>
         <h1 className="chat-pill-wrap">

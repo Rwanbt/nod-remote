@@ -160,6 +160,7 @@ function Workspace({
     () => readUiPreference('nod.side-panel') === 'hidden',
   );
   const [mainTools, setMainTools] = useState<HTMLDivElement | null>(null);
+  const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
   const [pendingMessageFocus, setPendingMessageFocus] = useState(initialFocusMessageId);
   const [botFocus, setBotFocus] = useState<{ botId: string; messageId: string }>();
   useEffect(() => {
@@ -325,6 +326,7 @@ function Workspace({
               onNavigate={navigate}
               onSettings={() => navigate(lastSettings.current)}
               rail={panelHidden}
+              actionsRef={setActionsSlot}
             />
           }
           panelHidden={panelHidden}
@@ -342,7 +344,9 @@ function Workspace({
                 {inSettings && <SettingsNav path={path} account={account} onNavigate={navigate} />}
                 {!inSettings && <PageHeader path={path} />}
                 <div className="chat-route chat-surface" hidden={path !== '/'}>
-                  {state && <ChatTop toolsRef={setMainTools} active={path === '/'} />}
+                  {state && (
+                    <ChatTop toolsRef={setMainTools} active={path === '/'} slot={actionsSlot} />
+                  )}
                   {state ? (
                     <Chat
                       turnTraces={session.capabilities.turnTraces === true}
@@ -387,6 +391,7 @@ function Workspace({
                     bot={openBot}
                     focusMessageId={botFocus?.botId === openBot.id ? botFocus.messageId : undefined}
                     onReturnToMemory={onReturnToMemory}
+                    actionsSlot={actionsSlot}
                     ownerId={ownerId}
                     state={state}
                     streams={streams}

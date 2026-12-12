@@ -27,6 +27,7 @@ export function BotChat({
   onRequestHandled,
   requestedAttachment,
   onAttachmentHandled,
+  actionsSlot,
 }: {
   bot: Bot;
   ownerId: string;
@@ -45,6 +46,7 @@ export function BotChat({
   onRequestHandled?(id: string): void;
   requestedAttachment?: { id: string; artifact: Artifact };
   onAttachmentHandled?(id: string): void;
+  actionsSlot?: HTMLElement | null;
 }) {
   const [page, setPage] = useState<MessageHistoryPage | null>(
     () => loadedPages.get(bot.id) ?? null,
@@ -135,7 +137,7 @@ export function BotChat({
   const chatStreams = useMemo(() => streamsForChat(streams, bot.id), [streams, bot.id]);
   return (
     <div className="bot-chat-route chat-surface">
-      <ChatTop bot={bot} toolsRef={setTools} active={visible} />
+      <ChatTop bot={bot} toolsRef={setTools} active={visible} slot={actionsSlot} />
       {!page && failure && (
         <div className="initial-loading">
           <Notice>{failure}</Notice>
