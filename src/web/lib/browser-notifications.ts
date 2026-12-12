@@ -3,23 +3,75 @@ import { navigate } from './navigation';
 import { desktopSettingsAvailable } from './desktop';
 import { captureAnalytics } from './analytics';
 
+type NativeBridge = {
+  notificationPermission?: () => string;
+  requestNotificationPermission?: () => void;
+  notify?: (title: string, body: string, tag: string) => void;
+  cancel?: (tag: string) => void;
+};
+
+export type ShownNotification = {
+  close(): void;
+  onclose?: ((this: Notification, event: Event) => unknown) | null;
+};
+
+const nativeBridge = () => (window as Window & { nodNative?: NativeBridge }).nodNative;
+
+const nativeNotifications = () =>
+  !desktopSettingsAvailable() && typeof nativeBridge()?.notify === 'function';
+
+function showNativeNotification(title: string, body: string, tag: string): ShownNotification {
+  nativeBridge()?.notify?.(title, body, tag);
+  return { close: () => nativeBridge()?.cancel?.(tag), onclose: null };
+}
+
+function requestNativePermission(): Promise<string> {
+  const bridge = nativeBridge();
+  const current = bridge?.notificationPermission?.() ?? 'default';
+  if (current === 'granted' || current === 'denied') return Promise.resolve(current);
+  return new Promise((resolve) => {
+    let timer = 0;
+    const finish = (value: string) => {
+      window.clearTimeout(timer);
+      window.removeEventListener('nod:native-permission', receive);
+      resolve(value);
+    };
+    const receive = (event: Event) => {
+      const granted = (event as CustomEvent<boolean>).detail === true;
+      finish(granted ? 'granted' : 'denied');
+    };
+    timer = window.setTimeout(
+      () => finish(nativeBridge()?.notificationPermission?.() ?? 'default'),
+      60_000,
+    );
+    window.addEventListener('nod:native-permission', receive);
+    bridge?.requestNotificationPermission?.();
+  });
+}
+
 const changed = 'nod:browser-notifications';
 const invalidatedChoices = new Set<string>();
 const preferenceKey = (ownerId: string) => `nod.browser-notifications.${ownerId}`;
 const foregroundKey = (ownerId: string) => `nod.browser-notifications.foreground.${ownerId}`;
 
 export function browserNotificationStatus(ownerId: string) {
+  const native = nativeNotifications();
   const available =
-    !desktopSettingsAvailable() &&
-    window.isSecureContext &&
-    typeof window.navigator.locks?.request === 'function' &&
-    typeof window.Notification === 'function';
+    native ||
+    (!desktopSettingsAvailable() &&
+      window.isSecureContext &&
+      typeof window.navigator.locks?.request === 'function' &&
+      typeof window.Notification === 'function');
   let choice: string | null = null;
   try {
     choice = window.localStorage.getItem(preferenceKey(ownerId));
   } catch {}
   if (choice === 'enabled' && invalidatedChoices.has(ownerId)) choice = 'disabled';
-  const permission = available ? window.Notification.permission : 'default';
+  const permission = native
+    ? (nativeBridge()?.notificationPermission?.() ?? 'default')
+    : available
+      ? window.Notification.permission
+      : 'default';
   return {
     available,
     permission,
@@ -117,8 +169,10 @@ export async function setBrowserNotifications(
   if (!enabled) return saveChoice(ownerId, 'disabled');
   const status = browserNotificationStatus(ownerId);
   if (!status.available) throw new Error('Browser notifications are unavailable here.');
-  const permission =
-    status.permission === 'default'
+  const native = nativeNotifications();
+  const permission = native
+    ? await requestNativePermission()
+    : status.permission === 'default'
       ? await window.Notification.requestPermission()
       : status.permission;
   if (!isCurrent() || desktopSettingsAvailable()) return;
@@ -133,6 +187,12 @@ export async function setBrowserNotifications(
   const key = preferenceKey(ownerId);
   const previous = window.localStorage.getItem(key);
   window.localStorage.setItem(key, 'enabled');
+  if (native) {
+    const notification = showNativeNotification('Nod', 'Notifications are on.', key);
+    invalidatedChoices.delete(ownerId);
+    window.dispatchEvent(new Event(changed));
+    return notification;
+  }
   let notification;
   try {
     notification = new window.Notification('Nod', {
@@ -183,7 +243,7 @@ export async function deliverBrowserNotification(
   isCurrent: () => boolean,
   canDeliver: () => boolean = () => true,
   botId?: string,
-) {
+): Promise<ShownNotification | null> {
   const key = `nod.browser-notifications.last.${JSON.stringify(botId ? [ownerId, threadId, botId] : [ownerId, threadId])}`;
   const eligible = () =>
     isCurrent() &&
@@ -204,6 +264,8 @@ export async function deliverBrowserNotification(
       key,
       JSON.stringify({ createdAt: message.createdAt, ids: [...ids, message.id] }),
     );
+    if (nativeNotifications())
+      return showNativeNotification('Nod', 'Nod has a new reply for you.', key);
     const notification = new window.Notification('Nod', {
       silent: true,
       body: 'Nod has a new reply for you.',

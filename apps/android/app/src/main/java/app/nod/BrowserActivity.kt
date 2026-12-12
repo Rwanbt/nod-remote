@@ -1,15 +1,22 @@
 package app.nod
 
+import android.Manifest
 import android.annotation.SuppressLint
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -17,6 +24,10 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import app.nod.databinding.ActivityBrowserBinding
 import kotlin.math.roundToInt
@@ -28,11 +39,24 @@ class BrowserActivity : NodActivity() {
         const val EXTRA_URL = "app.nod.extra.URL"
         private const val STATE_URL = "app.nod.state.URL"
         private const val PAIRING_PATH = "/_nod/pair"
+        private const val CHANNEL_ID = "nod-replies"
+        private const val NOTIFICATION_ID = 1001
     }
 
     private lateinit var binding: ActivityBrowserBinding
     private lateinit var store: ServerStore
     private var serverUrl: String = ""
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            dispatchNotificationPermission(granted)
+        }
+    private var pendingAudioRequest: PermissionRequest? = null
+    private val audioPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            val request = pendingAudioRequest
+            pendingAudioRequest = null
+            if (granted) request?.grant(request.resources) else request?.deny()
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,6 +67,7 @@ class BrowserActivity : NodActivity() {
         store = ServerStore(this)
         serverUrl = savedInstanceState?.getString(STATE_URL) ?: intent.getStringExtra(EXTRA_URL).orEmpty()
         configureWebView()
+        ensureNotificationChannel()
         binding.retry.setOnClickListener { reload() }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -66,8 +91,17 @@ class BrowserActivity : NodActivity() {
 
     override fun onPause() {
         CookieManager.getInstance().flush()
-        binding.webView.onPause()
         super.onPause()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val url = intent.getStringExtra(EXTRA_URL)
+        if (!url.isNullOrEmpty() && url != serverUrl) {
+            serverUrl = url
+            load(url)
+        }
     }
 
     override fun onDestroy() {
@@ -96,10 +130,33 @@ class BrowserActivity : NodActivity() {
             setAcceptCookie(true)
             setAcceptThirdPartyCookies(web, true)
         }
+        web.addJavascriptInterface(NativeBridge(), "nodNative")
         web.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                 binding.progress.progress = newProgress
                 binding.progress.visibility = if (newProgress >= 100) View.GONE else View.VISIBLE
+            }
+
+            override fun onPermissionRequest(request: PermissionRequest?) {
+                if (request == null) return
+                val audio = request.resources.filter { it == PermissionRequest.RESOURCE_AUDIO_CAPTURE }
+                if (audio.isEmpty()) {
+                    request.deny()
+                    return
+                }
+                if (ContextCompat.checkSelfPermission(this@BrowserActivity, Manifest.permission.RECORD_AUDIO) ==
+                    PackageManager.PERMISSION_GRANTED
+                ) {
+                    request.grant(audio.toTypedArray())
+                } else {
+                    pendingAudioRequest?.deny()
+                    pendingAudioRequest = request
+                    audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            }
+
+            override fun onPermissionRequestCanceled(request: PermissionRequest?) {
+                if (pendingAudioRequest === request) pendingAudioRequest = null
             }
         }
         web.webViewClient = object : WebViewClient() {
@@ -130,6 +187,100 @@ class BrowserActivity : NodActivity() {
                     true
                 }
             }
+        }
+    }
+
+    private fun ensureNotificationChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = getSystemService(NotificationManager::class.java)
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            getString(R.string.notification_channel),
+            NotificationManager.IMPORTANCE_DEFAULT,
+        ).apply { description = getString(R.string.notification_channel_description) }
+        manager.createNotificationChannel(channel)
+    }
+
+    private fun notificationPermission(): String = when {
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ->
+            if (NotificationManagerCompat.from(this).areNotificationsEnabled()) "granted" else "denied"
+        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED -> "granted"
+        else -> "default"
+    }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            dispatchNotificationPermission(notificationPermission() == "granted")
+        }
+    }
+
+    private fun dispatchNotificationPermission(granted: Boolean) {
+        val value = if (granted) "true" else "false"
+        binding.webView.evaluateJavascript(
+            "window.dispatchEvent(new CustomEvent('nod:native-permission',{detail:$value}))",
+            null,
+        )
+    }
+
+    private fun postNotification(title: String, body: String, tag: String) {
+        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) return
+        ensureNotificationChannel()
+        val intent = Intent(this, BrowserActivity::class.java).apply {
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP,
+            )
+            putExtra(EXTRA_URL, serverUrl)
+        }
+        val pending = PendingIntent.getActivity(
+            this,
+            tag.hashCode(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_nod)
+            .setContentTitle(title.take(120))
+            .setContentText(body.take(200))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body.take(500)))
+            .setAutoCancel(true)
+            .setContentIntent(pending)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .build()
+        try {
+            NotificationManagerCompat.from(this).notify(tag, NOTIFICATION_ID, notification)
+        } catch (_: SecurityException) {
+        }
+    }
+
+    private fun cancelNotification(tag: String) {
+        NotificationManagerCompat.from(this).cancel(tag, NOTIFICATION_ID)
+    }
+
+    private inner class NativeBridge {
+        @JavascriptInterface
+        fun notificationPermission(): String = this@BrowserActivity.notificationPermission()
+
+        @JavascriptInterface
+        fun requestNotificationPermission() {
+            runOnUiThread { this@BrowserActivity.requestNotificationPermission() }
+        }
+
+        @JavascriptInterface
+        fun notify(title: String, body: String, tag: String) {
+            runOnUiThread { postNotification(title, body, tag) }
+        }
+
+        @JavascriptInterface
+        fun cancel(tag: String) {
+            runOnUiThread { cancelNotification(tag) }
         }
     }
 

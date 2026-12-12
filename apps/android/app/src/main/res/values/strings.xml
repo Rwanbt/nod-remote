@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Nod</string>
+    <string name="notification_channel">Réponses de Nod</string>
+    <string name="notification_channel_description">Notifications lorsqu’une réponse est prête.</string>
 
     <string name="servers_title">Vos ordinateurs</string>
     <string name="servers_subtitle">Chaque ordinateur ouvre Nod depuis son tunnel OpenTunnel.</string>

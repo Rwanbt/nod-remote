@@ -4,6 +4,7 @@ import {
   dismissBrowserNotifications,
   setBrowserNotifications,
   subscribeBrowserNotifications,
+  type ShownNotification,
 } from '../lib/browser-notifications';
 import { errorMessage } from '../lib/api';
 import { desktopSettingsAvailable } from '../lib/desktop';
@@ -22,7 +23,7 @@ export function useNotificationChoice(ownerId: string) {
       epoch: sessionStore.getSnapshot().epoch,
       consent: browserNotificationStatus(ownerId),
       consentGeneration: 0,
-      confirmations: new Set<Notification>(),
+      confirmations: new Set<ShownNotification>(),
     }),
     [ownerId],
   );

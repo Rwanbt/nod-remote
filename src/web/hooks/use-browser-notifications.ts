@@ -5,6 +5,7 @@ import {
   browserNotificationQuietTime,
   browserNotificationStatus,
   deliverBrowserNotification,
+  type ShownNotification,
   subscribeBrowserNotifications,
   watchBrowserNotificationFocus,
 } from '../lib/browser-notifications';
@@ -25,7 +26,7 @@ export function useBrowserNotifications(ownerId: string, state: AppState | null)
       consentGeneration: 0,
       pending: undefined as Message | undefined,
       seen: new Set<string>(),
-      displayed: new Set<Notification>(),
+      displayed: new Set<ShownNotification>(),
     }),
     [ownerId, state?.threadId],
   );
