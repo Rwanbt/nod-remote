@@ -3,6 +3,7 @@ package app.nod
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.Bundle
@@ -86,6 +87,8 @@ class BrowserActivity : NodActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun configureWebView() {
+        if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0)
+            WebView.setWebContentsDebuggingEnabled(true)
         val web = binding.webView
         web.setBackgroundColor(getColor(R.color.nod_bg))
         web.settings.apply {
