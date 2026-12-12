@@ -17,7 +17,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import app.nod.databinding.ActivityBrowserBinding
 import kotlin.math.roundToInt
@@ -44,9 +43,6 @@ class BrowserActivity : NodActivity() {
         store = ServerStore(this)
         serverUrl = savedInstanceState?.getString(STATE_URL) ?: intent.getStringExtra(EXTRA_URL).orEmpty()
         configureWebView()
-        binding.refresh.setColorSchemeColors(ContextCompat.getColor(this, R.color.nod_accent))
-        binding.refresh.setProgressBackgroundColorSchemeColor(ContextCompat.getColor(this, R.color.nod_surface))
-        binding.refresh.setOnRefreshListener { refresh() }
         binding.retry.setOnClickListener { reload() }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -112,7 +108,6 @@ class BrowserActivity : NodActivity() {
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
-                binding.refresh.isRefreshing = false
                 CookieManager.getInstance().flush()
                 val current = view?.url ?: return
                 if (!current.startsWith("about:")) rememberUrl(current)
@@ -147,25 +142,6 @@ class BrowserActivity : NodActivity() {
         binding.webView.loadUrl(url)
     }
 
-    private fun refresh() {
-        hideError()
-        val current = binding.webView.url
-        if (current.isNullOrEmpty()) {
-            load(serverUrl)
-            return
-        }
-        binding.webView.evaluateJavascript(
-            "(function(){if(!document.querySelector('.app-shell'))return false;" +
-                "window.dispatchEvent(new Event('nod:refresh'));return true})()",
-        ) { result ->
-            if (result == "true") {
-                binding.refresh.postDelayed({ binding.refresh.isRefreshing = false }, 400)
-            } else {
-                reload()
-            }
-        }
-    }
-
     private fun reload() {
         hideError()
         val current = binding.webView.url
@@ -184,7 +160,6 @@ class BrowserActivity : NodActivity() {
     }
 
     private fun showError(description: String, code: Int) {
-        binding.refresh.isRefreshing = false
         binding.errorMessage.setText(R.string.browser_error_body)
         if (description.isEmpty()) {
             binding.errorDetail.visibility = View.GONE
