@@ -94,6 +94,10 @@ if (!desktopMode && process.env.NODE_ENV !== 'production') {
     root: webRoot,
     index: 'index.html',
     wildcard: false,
+    setHeaders: (response, filePath) => {
+      if (filePath.split(/[\\/]/).includes('assets'))
+        response.header('cache-control', 'public, max-age=31536000, immutable');
+    },
   });
   app.setNotFoundHandler((request, reply) =>
     request.url.startsWith('/api/')
