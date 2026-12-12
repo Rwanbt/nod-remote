@@ -202,6 +202,7 @@
 }
 .bot-top {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   margin-bottom: 4px;
   padding-right: 4px;
