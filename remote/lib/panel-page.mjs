@@ -14,7 +14,7 @@ export function panelPage() {
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 body{padding:28px 20px 48px}
-body.embed{padding:0;background:transparent}
+html.embed,html.embed body{background:transparent}html.embed{overflow:hidden}body.embed{padding:0;background:transparent}
 body.embed .card{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:18px 0}
 body.embed .card:first-of-type{border-top:0;padding-top:0}
 body.embed .url{background:transparent}
@@ -108,7 +108,7 @@ button:disabled{opacity:.5;cursor:default}
   </div>
 </div>
 <script>
-if(new URLSearchParams(location.search).get('embed')==='1'){document.body.classList.add('embed');const post=()=>parent.postMessage({type:'nod:mobile-panel-height',height:document.body.scrollHeight},'*');new ResizeObserver(post).observe(document.body);addEventListener('load',post);post()}
+if(new URLSearchParams(location.search).get('embed')==='1'){document.documentElement.classList.add('embed');document.body.classList.add('embed');const post=()=>parent.postMessage({type:'nod:mobile-panel-height',height:document.body.scrollHeight},'*');new ResizeObserver(post).observe(document.body);addEventListener('load',post);post()}
 const $ = (id) => document.getElementById(id);
 const call = async (path, options = {}) => {
   const response = await fetch(path, {
