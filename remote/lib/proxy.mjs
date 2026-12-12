@@ -16,7 +16,7 @@ const hopByHop = new Set([
 
 export function createProxy({ port, resolveAccessKey, resolvePublicOrigin }) {
   const agent = new http.Agent({ keepAlive: true, maxSockets: 64 });
-  const upstreamOrigin = `http://localhost:${port}`;
+  const upstreamOrigin = `http://127.0.0.1:${port}`;
   const cookieName = `nod-access-${port}`;
 
   const withAccessCookie = (cookieHeader, key) => {
@@ -36,7 +36,7 @@ export function createProxy({ port, resolveAccessKey, resolvePublicOrigin }) {
       if (hopByHop.has(name) || name === 'accept-encoding' || name === 'cookie') continue;
       headers[name] = value;
     }
-    headers.host = `localhost:${port}`;
+    headers.host = `127.0.0.1:${port}`;
     if (headers.origin) headers.origin = upstreamOrigin;
     if (headers.referer && publicOrigin)
       headers.referer = headers.referer.replace(publicOrigin, upstreamOrigin);
