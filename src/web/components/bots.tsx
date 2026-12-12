@@ -27,6 +27,7 @@ import { NodAvatar, BotAvatar } from './bot-avatar';
 import { ClayAvatarDialog } from './clay-avatar-dialog';
 import { LiveLine } from './live-line';
 import { sidebarItems } from '../lib/navigation';
+import { prefetchRoute } from '../lib/route-prefetch';
 import { useT } from '../lib/i18n';
 import {
   Button,
@@ -642,6 +643,7 @@ export function BotNav({
               className="bot-foot-item"
               aria-current={path === item.path ? 'page' : undefined}
               onClick={link(item.path)}
+              onPointerDown={() => prefetchRoute(item.path)}
             >
               <item.icon size={16} aria-hidden="true" />
               <span>{t(item.label)}</span>
@@ -652,6 +654,7 @@ export function BotNav({
           className="bot-foot-item"
           aria-current={settingsActive ? 'page' : undefined}
           onClick={onSettings}
+          onPointerDown={() => prefetchRoute('/settings')}
         >
           <Settings size={16} aria-hidden="true" />
           <span>{t('Settings')}</span>

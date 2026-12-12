@@ -28,7 +28,7 @@ import type { Artifact } from '../shared/contracts';
 import { useChatUnread } from './hooks/use-chat-unread';
 import { useBrowserNotifications } from './hooks/use-browser-notifications';
 import { prefetchPageData } from './hooks/use-page-data';
-import { Button, Notice } from './components/ui';
+import { Button, Loading, Notice } from './components/ui';
 import { ChatSkeleton } from './components/startup';
 import { SetupProgress } from './components/setup-progress';
 import { ServerAccess } from './components/server-access';
@@ -40,6 +40,7 @@ import { SleepNotice, useSleepNotice } from './components/sleep-notice';
 import { FeedbackDialog } from './components/feedback';
 import { createFeedbackCapture } from './lib/feedback-capture';
 import { navigate, replaceNavigation, sidebarItems, subscribeNavigation } from './lib/navigation';
+import { prefetchRoutes, primaryRoutes } from './lib/route-prefetch';
 import { appPagePath, preparedWorkId } from '../shared/app-links';
 import { parseClayAvatar } from '../shared/clay-avatar';
 import { readUiPreference, writeUiPreference } from './lib/ui-preferences';
@@ -156,6 +157,15 @@ function Workspace({
   useSleepNotice(Boolean(state?.sleepNotice));
   useSavedDateFormat();
   useBrowserTimeZone();
+  const ready = Boolean(state);
+  useEffect(() => {
+    if (!ready || import.meta.env?.PROD !== true) return;
+    if (typeof window.requestIdleCallback !== 'function') return;
+    const handle = window.requestIdleCallback(() => prefetchRoutes(primaryRoutes), {
+      timeout: 3000,
+    });
+    return () => window.cancelIdleCallback(handle);
+  }, [ready]);
   const [panelHidden, setPanelHidden] = useState(
     () => readUiPreference('nod.side-panel') === 'hidden',
   );
@@ -412,7 +422,7 @@ function Workspace({
                     onAttachmentHandled={handleAttachmentRequest}
                   />
                 )}
-                <Suspense fallback={null}>
+                <Suspense fallback={<Loading />}>
                   {(path === '/usage' || path === '/vault') && (
                     <>
                       <Usage hidden={path !== '/usage'} />
