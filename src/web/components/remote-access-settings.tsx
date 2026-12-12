@@ -1,10 +1,7 @@
 import { useId } from 'react';
-import { ExternalLink } from './icons';
-import { Button } from './ui';
 import { useT } from '../lib/i18n';
-import { openMobileAccessPanel } from '../lib/desktop';
+import { usePageData } from '../hooks/use-page-data';
 
-const panelUrl = 'http://127.0.0.1:4311/_nod/panel';
 const localHosts = ['localhost', '127.0.0.1', '::1'];
 
 export function MobileAccessSettings({ headingId }: { headingId?: string }) {
@@ -12,6 +9,7 @@ export function MobileAccessSettings({ headingId }: { headingId?: string }) {
   const fallbackId = useId();
   const id = headingId ?? `${fallbackId}-mobile`;
   const local = typeof window !== 'undefined' && localHosts.includes(window.location.hostname);
+  const { data } = usePageData<{ available: boolean; panel: string }>('/api/mobile-access');
   return (
     <section className="settings-category" aria-labelledby={id}>
       <h2 id={id} tabIndex={-1}>
@@ -23,23 +21,20 @@ export function MobileAccessSettings({ headingId }: { headingId?: string }) {
             'Nod Remote opens a public HTTPS tunnel to this computer. Pair your phone by scanning the QR code, then enter the 6-digit PIN shown on the computer. No account or sign-in is needed.',
           )}
         </p>
-        <div className="account-preference-row">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => void openMobileAccessPanel(panelUrl)}
-          >
-            {t('Open mobile access panel')}
-            <ExternalLink size={16} aria-hidden="true" />
-          </Button>
-        </div>
-        {!local && (
+        {!local ? (
           <p className="field-hint">
             {t(
               'This page is not open on the computer. Open the panel on the computer itself, then scan the QR code from the PC screen.',
             )}
           </p>
+        ) : data?.available ? (
+          <iframe
+            className="mobile-panel-frame"
+            src={`${data.panel}?embed=1`}
+            title={t('Mobile access')}
+          />
+        ) : (
+          <p className="field-hint">{t('Nod Remote is not running. Start it to pair a phone.')}</p>
         )}
       </section>
     </section>

@@ -14,6 +14,9 @@ export function panelPage() {
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 body{padding:28px 20px 48px}
+body.embed{padding:0 0 8px}
+body.embed header{display:none}
+body.embed .wrap{max-width:none}
 .wrap{max-width:760px;margin:0 auto}
 header{display:flex;align-items:center;gap:12px;margin-bottom:22px}
 .mark{width:34px;height:34px;flex:none}
@@ -102,6 +105,7 @@ button:disabled{opacity:.5;cursor:default}
   </div>
 </div>
 <script>
+if(new URLSearchParams(location.search).get('embed')==='1')document.body.classList.add('embed');
 const $ = (id) => document.getElementById(id);
 const call = async (path, options = {}) => {
   const response = await fetch(path, {

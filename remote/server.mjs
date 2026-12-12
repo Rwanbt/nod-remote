@@ -254,8 +254,7 @@ async function handle(request, response) {
   if (path === '/_nod/panel') {
     if (!isPanelRequest(request)) return sendJson(response, 404, { error: 'not_found' });
     return sendHtml(response, 200, panelPage(), {
-      'content-security-policy': pagePolicy,
-      'x-frame-options': 'DENY',
+      'content-security-policy': `${pagePolicy}; frame-ancestors http://127.0.0.1:${paths.port} http://localhost:${paths.port}`,
     });
   }
 

@@ -75,6 +75,7 @@ import type {
 import type { createChatVerification } from './chat-verification.ts';
 import { registerWorkAdmission, type WorkAdmission } from './work-admission.ts';
 import { registerAnalyticsRoutes, snapshotAnalytics, type CaptureAnalytics } from './analytics.ts';
+import { registerMobileAccessRoutes } from './mobile-access.ts';
 import { messagePreview } from './message-preview.ts';
 import { validateRequestText } from './request-text.ts';
 import { confirmationChangedEvent } from './approvals.ts';
@@ -445,6 +446,7 @@ export async function createApp(dependencies: AppDependencies = {}) {
       withFailureLog(dependencies.failureLog!, done),
     );
   if (dependencies.analytics) registerAnalyticsRoutes(app, dependencies.analytics);
+  registerMobileAccessRoutes(app);
   let stopEventFanout = () => {};
   app.addHook('preClose', async () => {
     stopEventFanout();

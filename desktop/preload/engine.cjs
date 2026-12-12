@@ -89,7 +89,6 @@ contextBridge.exposeInMainWorld('nodDesktop', {
   fileAction: (id, action) => invoke('nod:file:action', id, action),
   fileMenu: (id, image) => invoke('nod:file:menu', id, image),
   showAppMenu: () => invoke('nod:app-menu'),
-  openMobilePanel: () => invoke('nod:mobile-panel'),
   ready: () => invoke('nod:renderer-ready'),
   updateStatus: () => invoke('nod:updates:status'),
   dismissUpdate: (version) => invoke('nod:updates:dismiss', version),

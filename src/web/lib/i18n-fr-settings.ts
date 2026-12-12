@@ -1,4 +1,6 @@
 export const frenchSettings: Record<string, string> = {
+  'Nod Remote is not running. Start it to pair a phone.':
+    'Nod Remote n’est pas démarré. Lancez-le pour appairer un téléphone.',
   General: 'Général',
   Notifications: 'Notifications',
   Models: 'Modèles',
