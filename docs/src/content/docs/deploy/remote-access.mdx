@@ -7,7 +7,7 @@ sidebar:
 
 Nod normally listens on loopback. The `remote/` companion adds a public HTTPS address and pairs your phone with it, without a domain, an account or a port-forward.
 
-You run it from a source install. It needs Nod running with Docker, as described in [Install from source](/get-started/install-from-source/).
+You run it from a source install or beside the [desktop app](/get-started/install-desktop/). From source, Nod needs Docker, as described in [Install from source](/get-started/install-from-source/).
 
 ## Start it
 
@@ -45,6 +45,17 @@ cd apps/android
 ```
 
 The APK is at `apps/android/app/build/outputs/apk/debug/app-debug.apk`.
+
+## Use it with the desktop app
+
+The companion also fronts the desktop app. Its server accepts the companion's access cookie when the profile holds an `access-key` file, so pairing and the QR flow are unchanged.
+
+```sh
+NOD_DESKTOP_PORT=4310 /path/to/nod
+NOD_DATA_ROOT="$HOME/.local/share/nod-fork/profiles/local" PORT=4310 node remote/server.mjs
+```
+
+Start both with the same port. `NOD_DATA_ROOT` is the app's profile folder, where the companion reads `access-key` and keeps `remote/` beside it. Without `NOD_DESKTOP_PORT`, the app picks a free port and the companion has to be started with that port.
 
 ## What the tunnel exposes
 

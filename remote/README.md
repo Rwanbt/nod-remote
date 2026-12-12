@@ -23,6 +23,8 @@ pnpm dev                 # terminal 1 : Nod (Docker + PostgreSQL + serveur web)
 pnpm remote              # terminal 2 : tunnel + panneau Accès mobile
 ```
 
+Avec l’application de bureau, le serveur écoute sur `NOD_DESKTOP_PORT` et accepte le cookie du compagnon : lancez le compagnon avec `NOD_DATA_ROOT` pointant sur le profil de l’app (`…/profiles/local`) et `PORT` sur le même port.
+
 Le panneau s’ouvre sur `http://127.0.0.1:4311/_nod/panel`. Le tunnel public ressemble à
 `https://nod.<identifiant>.opentunnel.xyz` ; l’identité est conservée dans
 `.local/remote/opentunnel` pour garder la même adresse d’un lancement à l’autre.
