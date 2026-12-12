@@ -3467,7 +3467,12 @@ async function startEngine({ database, signal }) {
   if (quitting || signal.aborted) throw new Error('Nod is closing.');
   if (startup?.isDestroyed() || status.windowError)
     throw new Error('Nod could not open setup. Reopen the window, then try again.');
-  const port = await availablePort(resumePort).catch(() => availablePort());
+  const desktopPort = Number(process.env.NOD_DESKTOP_PORT);
+  const preferredPort =
+    Number.isInteger(desktopPort) && desktopPort > 1023 && desktopPort < 65536
+      ? desktopPort
+      : resumePort;
+  const port = await availablePort(preferredPort).catch(() => availablePort());
   if (quitting || signal.aborted) throw new Error('Nod is closing.');
   engineBound = false;
   authToken = randomBytes(32).toString('base64url');
