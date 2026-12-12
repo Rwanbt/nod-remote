@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nod</string>
+
+    <string name="servers_title">Vos ordinateurs</string>
+    <string name="servers_subtitle">Chaque ordinateur ouvre Nod depuis son tunnel OpenTunnel.</string>
+    <string name="servers_add">Ajouter un ordinateur</string>
+    <string name="servers_empty_title">Aucun ordinateur</string>
+    <string name="servers_empty_body">Scannez le QR code affiché dans Nod Remote, sur l’ordinateur, pour ajouter votre premier serveur.</string>
+    <string name="servers_long_press_hint">Appui long sur un ordinateur pour le supprimer.</string>
+    <string name="server_added_on">Ajouté le %1$s</string>
+    <string name="server_added">« %1$s » ajouté.</string>
+    <string name="server_duplicate">Cet ordinateur est déjà enregistré.</string>
+    <string name="server_deleted">« %1$s » supprimé.</string>
+    <string name="server_name_empty">Donnez un nom à cet ordinateur.</string>
+
+    <string name="dialog_add_title">Ajouter cet ordinateur</string>
+    <string name="dialog_manual_title">Saisir l’adresse</string>
+    <string name="dialog_manual_message">Collez l’adresse du tunnel affichée sur l’ordinateur, ou scannez son QR code.</string>
+    <string name="field_url">Adresse du tunnel</string>
+    <string name="field_name">Nom de l’ordinateur</string>
+    <string name="url_hint">https://nod.&lt;id&gt;.opentunnel.xyz</string>
+    <string name="name_hint">Bureau, Portable…</string>
+
+    <string name="action_add">Ajouter</string>
+    <string name="action_cancel">Annuler</string>
+    <string name="action_delete">Supprimer</string>
+    <string name="action_continue">Continuer</string>
+
+    <string name="delete_title">Supprimer « %1$s » ?</string>
+    <string name="delete_body">Cet ordinateur sera retiré du téléphone. Vous pourrez l’ajouter à nouveau avec un nouveau QR code.</string>
+
+    <string name="browser_back">Retour à la liste</string>
+    <string name="browser_reload">Recharger</string>
+    <string name="browser_share">Partager</string>
+    <string name="browser_share_chooser">Partager l’adresse</string>
+    <string name="browser_error_title">Connexion impossible</string>
+    <string name="browser_error_body">Vérifiez que Nod Remote tourne sur l’ordinateur et que le tunnel OpenTunnel est actif, puis réessayez.</string>
+    <string name="browser_error_detail">Détail technique : %1$s (code %2$d)</string>
+    <string name="browser_retry">Réessayer</string>
+    <string name="browser_scheme_unsupported">Lien « %1$s » non pris en charge.</string>
+
+    <string name="scanner_title">Scanner le QR code</string>
+    <string name="scanner_hint">Scannez le QR code affiché dans Nod Remote, puis saisissez le code à 6 chiffres affiché sur l’ordinateur.</string>
+    <string name="scanner_manual">Saisir l’adresse</string>
+    <string name="scanner_close">Fermer</string>
+    <string name="scanner_permission_title">Caméra nécessaire</string>
+    <string name="scanner_permission_title_blocked">Caméra bloquée</string>
+    <string name="scanner_permission_body">Autorisez l’accès à la caméra pour scanner le QR code. Vous pouvez aussi saisir l’adresse à la main.</string>
+    <string name="scanner_permission_body_blocked">L’autorisation caméra est refusée. Activez-la dans les réglages de l’application, ou saisissez l’adresse à la main.</string>
+    <string name="scanner_permission_grant">Autoriser la caméra</string>
+    <string name="scanner_permission_settings">Ouvrir les réglages</string>
+
+    <string name="url_error_empty">Saisissez l’adresse du tunnel.</string>
+    <string name="url_error_not_a_url">Ce texte n’est pas une adresse. Attendu : https://nod.&lt;id&gt;.opentunnel.xyz</string>
+    <string name="url_error_scheme">Adresse refusée : seules les adresses https:// sont acceptées, ou http://127.0.0.1 et http://localhost.</string>
+    <string name="url_error_host">Adresse incomplète : indiquez l’hôte du tunnel après https://.</string>
+    <string name="url_error_local">Les adresses http:// ne sont acceptées que pour 127.0.0.1 ou localhost. Pour le tunnel, utilisez https://.</string>
+</resources>

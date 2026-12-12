@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Nod" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/nod_ink</item>
+        <item name="colorOnPrimary">@color/nod_bg</item>
+        <item name="colorPrimaryContainer">@color/nod_accent</item>
+        <item name="colorOnPrimaryContainer">@color/nod_accent_ink</item>
+        <item name="colorSecondary">@color/nod_accent</item>
+        <item name="colorOnSecondary">@color/nod_accent_ink</item>
+        <item name="colorTertiary">@color/nod_accent</item>
+        <item name="colorOnTertiary">@color/nod_accent_ink</item>
+        <item name="colorSurface">@color/nod_surface</item>
+        <item name="colorOnSurface">@color/nod_ink</item>
+        <item name="colorSurfaceVariant">@color/nod_line</item>
+        <item name="colorOnSurfaceVariant">@color/nod_muted</item>
+        <item name="colorOutline">@color/nod_line</item>
+        <item name="colorError">@color/nod_danger</item>
+        <item name="android:colorBackground">@color/nod_bg</item>
+        <item name="android:windowBackground">@color/nod_bg</item>
+        <item name="android:textColorPrimary">@color/nod_ink</item>
+        <item name="android:textColorSecondary">@color/nod_muted</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

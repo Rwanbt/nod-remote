@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="nod_bg">#111111</color>
+    <color name="nod_surface">#1a1a1a</color>
+    <color name="nod_ink">#f5f5f5</color>
+    <color name="nod_muted">#a3a3a3</color>
+    <color name="nod_line">#2a2a2a</color>
+    <color name="nod_danger">#ff7b7f</color>
+    <color name="nod_ripple">#33ff91ac</color>
+</resources>
