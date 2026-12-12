@@ -169,6 +169,11 @@ export function useAppState(accountId?: string) {
       if (flushFrame.current === null) flushFrame.current = requestAnimationFrame(flushDeltas);
     };
     void refresh();
+    const softRefresh = () => {
+      pageDataCache.revalidateActive();
+      void refresh();
+    };
+    window.addEventListener('nod:refresh', softRefresh);
     const closeEvents = subscribeAppEvents(accountId, {
       open() {
         if (!subscribed) return;
@@ -245,6 +250,7 @@ export function useAppState(accountId?: string) {
       pendingDeltas.current.clear();
       requestVersion.current++;
       cancelStateRead();
+      window.removeEventListener('nod:refresh', softRefresh);
       closeEvents();
     };
   }, [refresh, advanceThread, cancelStateRead, flushDeltas, accountId]);
