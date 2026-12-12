@@ -1,0 +1,16 @@
+{
+  "name": "nod-remote",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Accès distant OpenTunnel, appairage QR + code PIN et coque PWA pour Nod",
+  "scripts": {
+    "start": "node server.mjs",
+    "icons": "node scripts/make-icons.mjs"
+  },
+  "dependencies": {
+    "@opentunnel/client": "^0.6.2",
+    "effect": "^4.1.2",
+    "qrcode": "^1.5.4"
+  }
+}
