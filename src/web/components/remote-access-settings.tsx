@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { ExternalLink } from './icons';
 import { Button } from './ui';
 import { useT } from '../lib/i18n';
+import { openMobileAccessPanel } from '../lib/desktop';
 
 const panelUrl = 'http://127.0.0.1:4311/_nod/panel';
 const localHosts = ['localhost', '127.0.0.1', '::1'];
@@ -27,7 +28,7 @@ export function MobileAccessSettings({ headingId }: { headingId?: string }) {
             type="button"
             variant="secondary"
             size="sm"
-            onClick={() => window.open(panelUrl, '_blank', 'noopener')}
+            onClick={() => void openMobileAccessPanel(panelUrl)}
           >
             {t('Open mobile access panel')}
             <ExternalLink size={16} aria-hidden="true" />
