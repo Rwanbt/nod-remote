@@ -1,0 +1,66 @@
+---
+title: Remote access from a phone
+description: Open a public tunnel to Nod, pair a phone with a QR code and a short PIN, and install Nod as an Android app.
+sidebar:
+  order: 4
+---
+
+Nod normally listens on loopback. The `remote/` companion adds a public HTTPS address and pairs your phone with it, without a domain, an account or a port-forward.
+
+You run it from a source install. It needs Nod running with Docker, as described in [Install from source](/get-started/install-from-source/).
+
+## Start it
+
+```sh
+pnpm dev      # terminal 1: Nod
+pnpm remote   # terminal 2: the tunnel and the panel
+```
+
+The companion prints two addresses:
+
+- the **panel**, `http://127.0.0.1:4311/_nod/panel`, where you generate pairing codes;
+- the **tunnel**, `https://nod.<identifier>.opentunnel.xyz`, where the phone opens Nod.
+
+The tunnel is a TLS connection out of your computer to the OpenTunnel relay. Nothing on your network needs an open port, and no OpenTunnel account is required. The tunnel identity is kept in `.local/remote/opentunnel`, so the same address comes back after a restart.
+
+## Pair a phone
+
+1. On the computer, open the panel and select **Generate a pairing code**.
+2. Scan the QR code with the phone's camera.
+3. Type the six-digit code shown next to the QR code.
+
+The code expires after five minutes and works once. Five wrong attempts lock it. The phone receives its own device token, kept as a loopback secret on the computer; revoking the device in the panel cuts its access immediately.
+
+Nod's own access key never reaches the phone. The companion adds it to each request it forwards to `127.0.0.1`, so a phone with a device token does not need the terminal link.
+
+## Install it as an app
+
+Open the tunnel address in Chrome, then **⋮ → Add to Home screen**. The companion serves a web app manifest, icons and a service worker, so Nod starts full screen from its own icon.
+
+A native Android package lives in `apps/android`. It adds the built-in QR scanner and a list of saved computers on top of the same web interface. Build a debug package with:
+
+```sh
+cd apps/android
+./gradlew :app:assembleDebug
+```
+
+The APK is at `apps/android/app/build/outputs/apk/debug/app-debug.apk`.
+
+## What the tunnel exposes
+
+Only paired devices pass. Every request without a valid device token is sent to the pairing page, apart from the web app manifest, its icons and the service worker. The panel and its actions answer only on loopback and require the panel's own request header, so a website in another tab cannot generate a pairing code or revoke a device.
+
+Treat the tunnel address as public knowledge. Pairing codes and device tokens are what keep it private; revoke a lost phone from the panel.
+
+## Files
+
+| Path                         | Contents                                            |
+| ---------------------------- | --------------------------------------------------- |
+| `remote/server.mjs`          | Panel, pairing, static web app files and proxy      |
+| `remote/lib/store.mjs`       | Device tokens and pairing sessions                  |
+| `remote/lib/proxy.mjs`       | HTTP and WebSocket forwarding, access-key injection |
+| `remote/lib/tunnel.mjs`      | OpenTunnel lifetime and reconnection                |
+| `.local/remote/devices.json` | Paired devices, tokens stored as digests            |
+| `.local/remote/opentunnel/`  | Tunnel identity                                     |
+
+Stopping `pnpm remote` closes the tunnel. The identity and the paired devices stay for the next run.
