@@ -1461,8 +1461,8 @@ function showSettings(section = 'general', loading = false) {
   setupWindow = new BrowserWindow({
     show: false,
     ...bounds,
-    minWidth: Math.min(700, bounds.width),
-    minHeight: Math.min(600, bounds.height),
+    minWidth: Math.min(400, bounds.width),
+    minHeight: Math.min(320, bounds.height),
     title: 'Nod',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#191919' : '#fafafa',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
@@ -1603,8 +1603,8 @@ function showEngine({ focus = true } = {}) {
   engineWindow = new BrowserWindow({
     show: false,
     ...bounds,
-    minWidth: Math.min(700, bounds.width),
-    minHeight: Math.min(600, bounds.height),
+    minWidth: Math.min(400, bounds.width),
+    minHeight: Math.min(320, bounds.height),
     title: 'Nod',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#191919' : '#fafafa',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
