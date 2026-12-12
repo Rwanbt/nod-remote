@@ -4,6 +4,7 @@ import { Ellipsis, X } from '../../../components/icons';
 import { Rise } from '../../../components/motion';
 import { Button } from '../../../components/ui';
 import { desktopSettingsAvailable } from '../../../lib/desktop';
+import { useT } from '../../../lib/i18n';
 import type { StepProps } from '..';
 import { Bubble, Footer, Messages, useReveal, type RevealStep } from '../motion';
 
@@ -21,6 +22,7 @@ const sequence: RevealStep[] = [{ typing: 450 }, { wait: 200 }];
 const sample = 'Your morning brief is ready: 3 calls today, the first at 9:30 with Maya.';
 
 function SampleBanner() {
+  const t = useT();
   if (/Win/.test(navigator.platform))
     return (
       <div className="ob-notify-banner" data-platform="windows" aria-hidden="true">
@@ -34,7 +36,7 @@ function SampleBanner() {
           <img src="/nod-logo.png" alt="" />
           <span className="ob-notify-text">
             <strong>Nod</strong>
-            <span>{sample}</span>
+            <span>{t(sample)}</span>
           </span>
         </span>
       </div>
@@ -45,9 +47,9 @@ function SampleBanner() {
       <div className="ob-notify-text">
         <span className="ob-notify-head">
           <strong>Nod</strong>
-          <span>now</span>
+          <span>{t('now')}</span>
         </span>
-        <span>{sample}</span>
+        <span>{t(sample)}</span>
       </div>
     </div>
   );
@@ -103,6 +105,7 @@ function NotificationsStep({
   onSkip,
   choice,
 }: StepProps & { choice: Choice }) {
+  const t = useT();
   const { revealed, typing, done, skip } = useReveal(sequence, {
     enabled: arrived === 'forward',
   });
@@ -113,8 +116,9 @@ function NotificationsStep({
         typing={typing}
         items={[
           <Bubble>
-            I keep working when you step away, on longer tasks and the jobs you schedule. Can I let
-            you know when something’s ready?
+            {t(
+              'I keep working when you step away, on longer tasks and the jobs you schedule. Can I let you know when something’s ready?',
+            )}
           </Bubble>,
         ]}
       />
@@ -124,7 +128,7 @@ function NotificationsStep({
       <Rise show={done} className="ob-choices">
         {choice.on ? (
           <Button autoFocus onClick={onNext}>
-            Continue
+            {t('Continue')}
           </Button>
         ) : (
           <>
@@ -137,14 +141,14 @@ function NotificationsStep({
                 onNext();
               }}
             >
-              Not now
+              {t('Not now')}
             </Button>
             <Button
               disabled={choice.busy}
               aria-busy={choice.busy}
               onClick={() => void choice.enable()}
             >
-              {choice.retry ? 'Try again' : 'Turn on notifications'}
+              {choice.retry ? t('Try again') : t('Turn on notifications')}
             </Button>
           </>
         )}
@@ -154,8 +158,8 @@ function NotificationsStep({
           </p>
         ) : (
           <p className="ob-notify-note">
-            {choice.on ? 'Notifications are on.' : 'No sound.'}
-            {choice.tab && ' Keep this tab open.'} Change it anytime in Settings.
+            {choice.on ? t('Notifications are on.') : t('No sound.')}
+            {choice.tab && <> {t('Keep this tab open.')}</>} {t('Change it anytime in Settings.')}
           </p>
         )}
       </Rise>

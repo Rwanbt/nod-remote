@@ -30,6 +30,7 @@ export function analyticsRoute(value: string) {
         '/settings/memory',
         '/settings/skills',
         '/settings/computer-use',
+        '/settings/mobile',
         '/settings/notifications',
         '/settings/voice',
         '/settings/privacy',

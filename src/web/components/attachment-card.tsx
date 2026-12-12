@@ -8,6 +8,7 @@ import { AudioPlayer } from './audio-player';
 import { SharedMessageCard } from './shared-message-card';
 import { useArtifactDrawer } from './artifact-context';
 import { observeAnalyticsView } from '../lib/analytics';
+import { useT } from '../lib/i18n';
 import {
   ImageGallery,
   ownedArtifactUrl,
@@ -193,6 +194,7 @@ function DocumentCard({
   onOpen(trigger: AttachmentTrigger): void;
   loadDocument: LoadPdf;
 }) {
+  const t = useT();
   const mimeType = item.mimeType ?? '';
   const kind = attachmentKind(mimeType, item.name);
   const [pages, setPages] = useState<number | null>(null);
@@ -201,8 +203,14 @@ function DocumentCard({
   const wide = Boolean(item.version) && kind === 'html';
   const meta = [
     wide ? 'Page' : fileType(item.name),
-    item.version && (wide || item.version.version > 1) ? `Version ${item.version.version}` : '',
-    pages ? `${pages} ${pages === 1 ? 'page' : 'pages'}` : '',
+    item.version && (wide || item.version.version > 1)
+      ? t('Version {version}', { version: item.version.version })
+      : '',
+    pages
+      ? pages === 1
+        ? t('{count} page', { count: pages })
+        : t('{count} pages', { count: pages })
+      : '',
     fileSize(item.size),
   ]
     .filter(Boolean)

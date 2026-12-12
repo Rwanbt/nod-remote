@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Progress } from '@base-ui/react/progress';
 import { NodGlyph } from './motion';
 import { desktopRuntimeAvailable } from '../lib/desktop';
+import { useT } from '../lib/i18n';
 
 function useUnchanged(value: number | undefined, milliseconds: number) {
   const [unchanged, setUnchanged] = useState<number>();
@@ -14,16 +15,21 @@ function useUnchanged(value: number | undefined, milliseconds: number) {
   return value !== undefined && unchanged === value;
 }
 
-function downloadLine(fraction: number, secondsLeft: number | undefined, waiting: boolean) {
+function downloadLine(
+  fraction: number,
+  secondsLeft: number | undefined,
+  waiting: boolean,
+  t: (text: string, values?: Record<string, string | number>) => string,
+) {
   const percent = `${Math.floor(fraction * 100)}%`;
-  if (waiting) return `${percent} · Waiting for the network…`;
+  if (waiting) return `${percent} · ${t('Waiting for the network…')}`;
   if (fraction >= 1 || secondsLeft === undefined || !Number.isFinite(secondsLeft)) return percent;
-  if (secondsLeft < 45) return `${percent} · Less than a minute left`;
+  if (secondsLeft < 45) return `${percent} · ${t('Less than a minute left')}`;
   const minutes = Math.round(secondsLeft / 60);
   const hours = Math.floor(minutes / 60);
   const left =
-    hours > 0 ? `${hours} hr${minutes % 60 ? ` ${minutes % 60} min` : ''}` : `${minutes} min`;
-  return `${percent} · About ${left} left`;
+    hours > 0 ? `${hours} h${minutes % 60 ? ` ${minutes % 60} min` : ''}` : `${minutes} min`;
+  return `${percent} · ${t('About {time} left', { time: left })}`;
 }
 
 export function SetupProgress({
@@ -48,12 +54,13 @@ export function SetupProgress({
   local?: boolean;
 }) {
   const panel = useRef<HTMLElement>(null);
+  const t = useT();
   const fraction =
     typeof progress === 'number' && Number.isFinite(progress) && !error
       ? Math.max(0, Math.min(1, progress))
       : undefined;
   const waiting = useUnchanged(fraction, 5000) && fraction! < 1;
-  const line = fraction === undefined ? undefined : downloadLine(fraction, secondsLeft, waiting);
+  const line = fraction === undefined ? undefined : downloadLine(fraction, secondsLeft, waiting, t);
 
   useEffect(() => {
     panel.current?.focus();
@@ -83,14 +90,14 @@ export function SetupProgress({
         </div>
         {error && details && (
           <details className="setup-progress-details" data-analytics-private>
-            <summary>Details</summary>
+            <summary>{t('Details')}</summary>
             <pre>{details}</pre>
           </details>
         )}
         {fraction !== undefined && (
           <Progress.Root
             className="setup-progress-download"
-            aria-label="Download progress"
+            aria-label={t('Download progress')}
             getAriaValueText={line ? () => line : undefined}
             max={1}
             value={fraction}
@@ -100,9 +107,10 @@ export function SetupProgress({
       </div>
       <footer className="setup-progress-footer">
         <p className="setup-progress-note">
-          Your workspace, browser and data stay on {local ? 'this computer' : 'your server'}. Your
-          chosen AI providers process requests; browsing and connected apps contact external
-          services.
+          {t(
+            'Your workspace, browser and data stay on {place}. Your chosen AI providers process requests; browsing and connected apps contact external services.',
+            { place: local ? t('this computer') : t('your server') },
+          )}
         </p>
         {footer}
       </footer>

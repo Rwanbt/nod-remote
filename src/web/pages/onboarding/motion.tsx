@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from
 import { NodGlyph, prefersReducedMotion } from '../../components/motion';
 import { Button } from '../../components/ui';
 import { cn } from '../../lib/utils';
+import { useT } from '../../lib/i18n';
 
 export type RevealStep = { wait?: number; typing?: number };
 
@@ -71,12 +72,13 @@ export function Bubble({ className, ...props }: HTMLAttributes<HTMLDivElement>) 
 }
 
 function Typing({ on = true }: { on?: boolean }) {
+  const t = useT();
   return (
     <div
       className="ob-bubble ob-typing"
       data-on={on}
       role={on ? 'status' : undefined}
-      aria-label={on ? 'Nod is typing' : undefined}
+      aria-label={on ? t('Nod is typing') : undefined}
       aria-hidden={!on}
     >
       <span />
@@ -191,23 +193,24 @@ export function Footer({
   busy?: boolean;
   summary?: ReactNode;
 }) {
+  const t = useT();
   return (
     <div className="ob-footer">
       {onBack && (
         <Button variant="ghost" onClick={onBack} disabled={busy}>
-          {backLabel}
+          {t(backLabel)}
         </Button>
       )}
       <div className="ob-footer-end">
         {summary && <div className="ob-footer-summary">{summary}</div>}
         {onSkip && (
           <Button variant="ghost" onClick={onSkip} disabled={!show || busy}>
-            {skipLabel}
+            {t(skipLabel)}
           </Button>
         )}
         {onNext && (
           <Button className="ob-next" onClick={onNext} disabled={!show || nextDisabled || busy}>
-            {nextLabel}
+            {typeof nextLabel === 'string' ? t(nextLabel) : nextLabel}
           </Button>
         )}
       </div>

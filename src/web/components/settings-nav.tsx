@@ -3,6 +3,7 @@ import { settingsSections } from './account-settings';
 import type { AccountControls } from './account-menu';
 import { Gauge, Vault } from './icons';
 import { usePageData } from '../hooks/use-page-data';
+import { useT } from '../lib/i18n';
 import { modelsNeedAttention, type ModelsResponse } from '../../shared/models';
 
 const plain = (event: MouseEvent) =>
@@ -24,8 +25,9 @@ export function SettingsNav({
 }) {
   const models = usePageData<ModelsResponse>('/api/models').data;
   const modelsAttention = !!models && modelsNeedAttention(models.connections);
+  const t = useT();
   return (
-    <nav className="settings-nav" aria-label="Settings sections">
+    <nav className="settings-nav" aria-label={t('Settings sections')}>
       <div className="settings-nav-links">
         {account && (
           <ul>
@@ -42,10 +44,10 @@ export function SettingsNav({
                   }}
                 >
                   <item.icon size={16} aria-hidden="true" />
-                  <span>{item.label}</span>
+                  <span>{t(item.label)}</span>
                   {item.id === 'models' && modelsAttention && (
                     <span className="settings-nav-attention">
-                      <span className="sr-only">Needs attention</span>
+                      <span className="sr-only">{t('Needs attention')}</span>
                     </span>
                   )}
                 </a>
@@ -67,7 +69,7 @@ export function SettingsNav({
                 }}
               >
                 <item.icon size={16} aria-hidden="true" />
-                <span>{item.label}</span>
+                <span>{t(item.label)}</span>
               </a>
             </li>
           ))}

@@ -13,11 +13,12 @@ import { VaultImportDialog } from '../components/vault-import-dialog';
 import { originLabel } from '../lib/vault-name';
 import { cn } from '../lib/utils';
 import { Loading, Notice, SearchField } from '../components/ui';
+import { useT } from '../lib/i18n';
 
-function subtitle(item: VaultListEntry) {
+function subtitle(item: VaultListEntry, t: ReturnType<typeof useT>) {
   if (item.kind === 'card')
     return `${item.brand} •••• ${item.last4} · ${formatCardExpiry(item.expiryMonth, item.expiryYear)}`;
-  if (item.unreadable) return 'Can’t be opened';
+  if (item.unreadable) return t('Can’t be opened');
   return item.username || originLabel(item.origin);
 }
 
@@ -38,6 +39,7 @@ export function Vault({ hidden = false }: { hidden?: boolean }) {
     refresh,
     update,
   } = usePageData<VaultListEntry[]>('/api/vault');
+  const t = useT();
   const phone = usePhone();
   const [request] = useState(requested);
   const [query, setQuery] = useState('');
@@ -64,7 +66,7 @@ export function Vault({ hidden = false }: { hidden?: boolean }) {
           item,
           haystack: [
             item.label,
-            subtitle(item),
+            subtitle(item, t),
             item.kind === 'card' ? '' : originLabel(item.origin),
           ]
             .join(' ')
@@ -189,7 +191,7 @@ export function Vault({ hidden = false }: { hidden?: boolean }) {
         </span>
         <span className="vault-item-text">
           <strong>{item.label}</strong>
-          <span>{subtitle(item)}</span>
+          <span>{subtitle(item, t)}</span>
         </span>
         {!split && <ChevronRight className="vault-item-chevron" size={16} aria-hidden="true" />}
       </button>
@@ -199,7 +201,7 @@ export function Vault({ hidden = false }: { hidden?: boolean }) {
   const detail = adding ? (
     <VaultSurface
       key={`new-${adding}`}
-      label={adding === 'card' ? 'New payment card' : 'New login'}
+      label={adding === 'card' ? t('New payment card') : t('New login')}
       autoFocus={false}
       onClose={closeAdd}
     >
@@ -221,7 +223,7 @@ export function Vault({ hidden = false }: { hidden?: boolean }) {
       entry={selected}
       visible={!hidden}
       autoFocus={chosen && selectedId === selected.id}
-      backLabel={backToUsage ? 'Usage' : 'Vault'}
+      backLabel={backToUsage ? t('Usage') : t('Vault')}
       onClose={closeDetail}
       onSaved={(entry) => {
         save(entry);
@@ -251,7 +253,7 @@ export function Vault({ hidden = false }: { hidden?: boolean }) {
         <header className="page-heading secondary-heading">
           <div className="secondary-heading-actions">
             <ActionMenu
-              label="Add to Vault"
+              label={t('Add to Vault')}
               open={menu}
               onOpenChange={(next) => {
                 if (next) openingDialog.current = false;
@@ -262,17 +264,17 @@ export function Vault({ hidden = false }: { hidden?: boolean }) {
               trigger={
                 <button ref={newTrigger} type="button" className="button button-primary button-sm">
                   <Plus size={16} aria-hidden="true" />
-                  Add
+                  {t('Add')}
                 </button>
               }
             >
               <ActionMenuItem onClick={() => start('login')}>
                 <Globe size={16} aria-hidden="true" />
-                Login
+                {t('Login')}
               </ActionMenuItem>
               <ActionMenuItem onClick={() => start('card')}>
                 <CreditCard size={16} aria-hidden="true" />
-                Payment card
+                {t('Payment card')}
               </ActionMenuItem>
               <ActionMenuItem
                 onClick={() => {
@@ -283,7 +285,7 @@ export function Vault({ hidden = false }: { hidden?: boolean }) {
                 }}
               >
                 <Import size={16} aria-hidden="true" />
-                Import passwords
+                {t('Import passwords')}
               </ActionMenuItem>
             </ActionMenu>
           </div>
@@ -294,7 +296,7 @@ export function Vault({ hidden = false }: { hidden?: boolean }) {
         {!pageMode && empty && (
           <div className="statement vault-start">
             <p className="statement-summary">
-              Nod has <b>no logins</b> and <b>no cards</b> yet.
+              {t('Nod has')} <b>{t('no logins')}</b> {t('and')} <b>{t('no cards')}</b> {t('yet.')}
             </p>
             <div className="vault-doors">
               {[
@@ -322,8 +324,8 @@ export function Vault({ hidden = false }: { hidden?: boolean }) {
                     <Icon size={20} />
                   </span>
                   <span className="vault-door-text">
-                    <strong>{label}</strong>
-                    <span>{detail}</span>
+                    <strong>{t(label)}</strong>
+                    <span>{t(detail)}</span>
                   </span>
                 </button>
               ))}
@@ -336,17 +338,19 @@ export function Vault({ hidden = false }: { hidden?: boolean }) {
               className="vault-search"
               type="search"
               value={query}
-              placeholder="Search"
-              aria-label="Search logins and cards"
+              placeholder={t('Search')}
+              aria-label={t('Search logins and cards')}
               onChange={(event) => setQuery(event.target.value)}
             />
             {!entries ? (
-              loading && <Loading label="Opening logins and cards…" />
+              loading && <Loading label={t('Opening logins and cards…')} />
             ) : visible.length ? (
               <div className="vault-items">{visible.map(row)}</div>
             ) : (
               items.length > 0 && (
-                <p className="vault-no-results">No items match “{query.trim()}”.</p>
+                <p className="vault-no-results">
+                  {t('No items match “{query}”.', { query: query.trim() })}
+                </p>
               )
             )}
           </div>

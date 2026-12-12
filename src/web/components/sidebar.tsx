@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { isEditingTarget, navigationShortcut } from '../lib/navigation';
 import { readUiPreference, writeUiPreference } from '../lib/ui-preferences';
+import { translate } from '../lib/i18n';
 
 const defaultWidth = 260;
 const minimumWidth = 240;
@@ -124,7 +125,7 @@ export function Sidebar({
       <aside
         ref={aside}
         className={`sidebar${rail ? ' sidebar-rail' : ''}`}
-        aria-label="Sidebar"
+        aria-label={translate('Sidebar')}
         style={{ ['--sidebar-width' as string]: `${width}px` }}
       >
         {nav}
@@ -133,7 +134,7 @@ export function Sidebar({
         className="sidebar-resize"
         role="separator"
         aria-orientation="vertical"
-        aria-label="Resize sidebar"
+        aria-label={translate('Resize sidebar')}
         aria-valuemin={railWidth}
         aria-valuemax={maximumWidth}
         aria-valuenow={rail ? railWidth : width}

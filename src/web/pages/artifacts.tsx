@@ -42,6 +42,7 @@ import { api, errorMessage } from '../lib/api';
 import { attachmentKind } from '../lib/attachment-kind';
 import { formatDateTime, useDateFormat } from '../lib/date-format';
 import { navigate } from '../lib/navigation';
+import { useT } from '../lib/i18n';
 import { readUiPreference, writeUiPreference } from '../lib/ui-preferences';
 import './artifacts.css';
 
@@ -83,6 +84,7 @@ function ArtifactCards({
   onVersions(entry: ArtifactEntry, versions: ArtifactVersion[]): void;
   onDelete(entry: ArtifactEntry): void;
 }) {
+  const t = useT();
   const drawer = useArtifactDrawer();
   const format = useDateFormat();
   const [failed, setFailed] = useState<string | null>(null);
@@ -140,7 +142,8 @@ function ArtifactCards({
                 <span className="artifacts-card-details">
                   <span className="artifacts-card-title">{entry.title}</span>
                   <span className="artifacts-card-meta">
-                    {typeLabels[entry.type]} · Version {entry.version} ·{' '}
+                    {t(typeLabels[entry.type])} · {t('Version {number}', { number: entry.version })}{' '}
+                    ·{' '}
                     <time dateTime={entry.createdAt}>
                       {formatDateTime(entry.createdAt, format)}
                     </time>
@@ -151,14 +154,16 @@ function ArtifactCards({
                 variant="ghost"
                 size="icon"
                 className="artifacts-card-delete"
-                aria-label={`Delete ${entry.title}`}
-                title="Delete"
+                aria-label={t('Delete {name}', { name: entry.title })}
+                title={t('Delete')}
                 onClick={() => onDelete(entry)}
               >
                 <Trash2 size={15} />
               </Button>
             </div>
-            {failed === entry.id && <Notice>This artifact could not be opened. Try again.</Notice>}
+            {failed === entry.id && (
+              <Notice>{t('This artifact could not be opened. Try again.')}</Notice>
+            )}
           </li>
         );
       })}
@@ -173,6 +178,7 @@ export function Artifacts({
   bots?: Bot[];
   onAttach?(artifact: Artifact, botId?: string): void;
 }) {
+  const t = useT();
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   useEffect(() => {
@@ -287,14 +293,18 @@ export function Artifacts({
               className="artifacts-search"
               type="search"
               value={query}
-              placeholder="Search"
-              aria-label="Search by title"
+              placeholder={t('Search')}
+              aria-label={t('Search by title')}
               onChange={(event) => setQuery(event.target.value)}
             />
             <ActionMenu
-              label="Sort"
+              label={t('Sort')}
               trigger={
-                <Button variant="ghost" size="icon" title={`Sort: ${sortLabels[sort]}`}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  title={t('Sort: {order}', { order: t(sortLabels[sort]) })}
+                >
                   <Filter size={16} />
                 </Button>
               }
@@ -310,7 +320,7 @@ export function Artifacts({
                       writeUiPreference('nod.artifacts-sort', item);
                     }}
                   >
-                    {sortLabels[item]}
+                    {t(sortLabels[item])}
                   </ActionMenuItem>
                 ))
               }
@@ -318,8 +328,8 @@ export function Artifacts({
             <Button
               variant="ghost"
               size="icon"
-              aria-label={list ? 'Show as grid' : 'Show as list'}
-              title={list ? 'Show as grid' : 'Show as list'}
+              aria-label={list ? t('Show as grid') : t('Show as list')}
+              title={list ? t('Show as grid') : t('Show as list')}
               onClick={() => {
                 setList(!list);
                 writeUiPreference('nod.artifacts-view', list ? 'grid' : 'list');
@@ -330,7 +340,7 @@ export function Artifacts({
           </div>
           <ToggleGroup
             className="artifacts-types"
-            aria-label="Show one type"
+            aria-label={t('Show one type')}
             value={type ? [type] : []}
             onValueChange={([value]) => setType(value ?? null)}
           >
@@ -341,7 +351,7 @@ export function Artifacts({
                   <span className="artifacts-type-tile" aria-hidden="true">
                     <Icon size={20} strokeWidth={1.75} />
                   </span>
-                  {typeLabels[item]}
+                  {t(typeLabels[item])}
                 </Toggle>
               );
             })}
@@ -349,28 +359,31 @@ export function Artifacts({
           <div data-analytics-private>
             {error ? (
               <>
-                <Notice>Your artifacts could not be loaded.</Notice>
+                <Notice>{t('Your artifacts could not be loaded.')}</Notice>
                 <Button variant="outline" onClick={() => void refresh()}>
-                  Try again
+                  {t('Try again')}
                 </Button>
               </>
             ) : !data ? (
               <div role="status">
-                <Loading label="Loading artifacts" />
+                <Loading label={t('Loading artifacts')} />
               </div>
             ) : !shown.length && (search || type) ? (
               <p className="artifacts-no-results">
-                {search ? `Nothing matches “${search}”.` : `Nothing in ${typeLabels[type!]} yet.`}
+                {search
+                  ? t('Nothing matches “{query}”.', { query: search })
+                  : t('Nothing in {type} yet.', { type: t(typeLabels[type!]) })}
               </p>
             ) : !shown.length ? (
               <section className="artifacts-empty" aria-labelledby="artifacts-empty-title">
                 <span className="artifacts-empty-icon" aria-hidden="true">
                   <FileText size={32} />
                 </span>
-                <h2 id="artifacts-empty-title">No artifacts yet</h2>
+                <h2 id="artifacts-empty-title">{t('No artifacts yet')}</h2>
                 <p>
-                  Every file Nod shares is kept here, with every version: pages, documents,
-                  presentations, spreadsheets and images.
+                  {t(
+                    'Every file Nod shares is kept here, with every version: pages, documents, presentations, spreadsheets and images.',
+                  )}
                 </p>
               </section>
             ) : (
@@ -384,14 +397,14 @@ export function Artifacts({
                     setDeleting(entry);
                   }}
                 />
-                {olderFailed && <Notice>Older artifacts could not be loaded.</Notice>}
+                {olderFailed && <Notice>{t('Older artifacts could not be loaded.')}</Notice>}
                 {next && (
                   <Button
                     variant="outline"
                     disabled={loadingOlder}
                     onClick={() => void loadOlder()}
                   >
-                    Show older artifacts
+                    {t('Show older artifacts')}
                   </Button>
                 )}
               </>
@@ -406,18 +419,19 @@ export function Artifacts({
         }}
       >
         <DialogContent>
-          <DialogTitle>Delete {deleting?.title}?</DialogTitle>
+          <DialogTitle>{t('Delete {name}?', { name: deleting?.title ?? '' })}</DialogTitle>
           <p className="field-hint">
-            Every version is deleted and the artifact is removed from the chat it was made in. This
-            cannot be undone.
+            {t(
+              'Every version is deleted and the artifact is removed from the chat it was made in. This cannot be undone.',
+            )}
           </p>
           {deleteError && <Notice>{deleteError}</Notice>}
           <div className="dialog-actions">
             <Button variant="ghost" disabled={busy} onClick={() => setDeleting(null)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button variant="destructive" disabled={busy} onClick={() => void remove()}>
-              Delete
+              {t('Delete')}
             </Button>
           </div>
         </DialogContent>

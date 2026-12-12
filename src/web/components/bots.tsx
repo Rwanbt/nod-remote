@@ -27,6 +27,7 @@ import { NodAvatar, BotAvatar } from './bot-avatar';
 import { ClayAvatarDialog } from './clay-avatar-dialog';
 import { LiveLine } from './live-line';
 import { sidebarItems } from '../lib/navigation';
+import { useT } from '../lib/i18n';
 import {
   Button,
   Dialog,
@@ -119,6 +120,7 @@ function ContextMenu({
   onEdit(): void;
   onRemove(): void;
 }) {
+  const t = useT();
   const menu = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState(point);
   useLayoutEffect(() => {
@@ -155,7 +157,7 @@ function ContextMenu({
       ref={menu}
       className="bot-context"
       role="menu"
-      aria-label={`${bot.name} options`}
+      aria-label={t('{name} options', { name: bot.name })}
       style={{ left: position.x, top: position.y }}
     >
       <button
@@ -166,7 +168,7 @@ function ContextMenu({
           onEdit();
         }}
       >
-        Edit nod
+        {t('Edit nod')}
       </button>
       <button
         type="button"
@@ -177,7 +179,7 @@ function ContextMenu({
           onRemove();
         }}
       >
-        Remove {bot.name}
+        {t('Remove {name}', { name: bot.name })}
       </button>
     </div>,
     document.body,
@@ -266,6 +268,7 @@ function BotScroll({ children }: { children: ReactNode }) {
 }
 
 function EditBotDialog({ bot, onClose }: { bot: Bot; onClose(): void }) {
+  const t = useT();
   const available = useClayAvailable();
   const [open, setOpen] = useState(true);
   const [name, setName] = useState(bot.name);
@@ -288,7 +291,7 @@ function EditBotDialog({ bot, onClose }: { bot: Bot; onClose(): void }) {
     setError('');
     try {
       await changeBot(bot.id, change);
-      toast(`Saved ${trimmed}`);
+      toast(t('Saved {name}', { name: trimmed }));
       setOpen(false);
       onClose();
     } catch (cause) {
@@ -326,7 +329,7 @@ function EditBotDialog({ bot, onClose }: { bot: Bot; onClose(): void }) {
       }}
     >
       <DialogContent className="new-bot-dialog" aria-describedby={undefined}>
-        <DialogTitle>Edit {bot.name}</DialogTitle>
+        <DialogTitle>{t('Edit {name}', { name: bot.name })}</DialogTitle>
         <form
           autoComplete="off"
           onSubmit={(event) => {
@@ -337,8 +340,8 @@ function EditBotDialog({ bot, onClose }: { bot: Bot; onClose(): void }) {
           <div className="new-bot-identity">
             <AvatarField name={name.trim() || bot.name} avatar={avatar} onPick={setAvatar} />
             <Input
-              aria-label="Name"
-              placeholder="Name"
+              aria-label={t('Name')}
+              placeholder={t('Name')}
               value={name}
               maxLength={botNameLimit}
               disabled={busy}
@@ -350,7 +353,7 @@ function EditBotDialog({ bot, onClose }: { bot: Bot; onClose(): void }) {
           </div>
           {error && <Notice kind="error">{error}</Notice>}
           <Button type="submit" disabled={busy || !name.trim()}>
-            {busy ? 'Saving…' : 'Save'}
+            {busy ? t('Saving…') : t('Save')}
           </Button>
         </form>
       </DialogContent>
@@ -367,6 +370,7 @@ function RemoveBotDialog({
   onClose(): void;
   onRemoved(): void;
 }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function remove() {
@@ -374,7 +378,7 @@ function RemoveBotDialog({
     setError('');
     try {
       await removeBot(bot.id);
-      toast(`Removed ${bot.name}`);
+      toast(t('Removed {name}', { name: bot.name }));
       onRemoved();
       onClose();
     } catch (cause) {
@@ -385,18 +389,19 @@ function RemoveBotDialog({
   return (
     <Dialog open onOpenChange={(next) => !next && !busy && onClose()}>
       <DialogContent className="delete-plan-dialog">
-        <DialogTitle>Remove {bot.name}?</DialogTitle>
+        <DialogTitle>{t('Remove {name}?', { name: bot.name })}</DialogTitle>
         <DialogDescription>
-          Stops its chat and work, and deletes its schedules and memory. Its files stay in the
-          workspace.
+          {t(
+            'Stops its chat and work, and deletes its schedules and memory. Its files stay in the workspace.',
+          )}
         </DialogDescription>
         {error && <Notice kind="error">{error}</Notice>}
         <div className="delete-plan-actions">
           <Button variant="ghost" disabled={busy} onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button variant="destructive" disabled={busy} onClick={() => void remove()}>
-            {busy ? 'Removing…' : 'Remove'}
+            {busy ? t('Removing…') : t('Remove')}
           </Button>
         </div>
       </DialogContent>
@@ -435,6 +440,7 @@ export function BotNav({
   onSettings(): void;
   rail?: boolean;
 }) {
+  const t = useT();
   const known = useRef<Set<string> | null>(null);
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const [menu, setMenu] = useState<{ bot: Bot; point: { x: number; y: number } }>();
@@ -492,15 +498,15 @@ export function BotNav({
   };
   const openMenu = (bot: Bot, point: { x: number; y: number }) => setMenu({ bot, point });
   return (
-    <nav className="bot-nav" aria-label="Chats">
+    <nav className="bot-nav" aria-label={t('Chats')}>
       <div className="bot-top">
-        <Button variant="ghost" size="icon" aria-label="New nod" onClick={newBot}>
+        <Button variant="ghost" size="icon" aria-label={t('New nod')} onClick={newBot}>
           <Plus size={16} aria-hidden="true" />
         </Button>
       </div>
       <Tooltip
         content={rail ? 'Nod' : undefined}
-        detail={nodLine || 'Ask me anything'}
+        detail={nodLine || t('Ask me anything')}
         side="right"
         delay={500}
       >
@@ -508,7 +514,11 @@ export function BotNav({
           href="/"
           className="bot-brand"
           aria-current={mainActive ? 'page' : undefined}
-          aria-label={['Chat with Nod', nodWorking ? 'working' : null, nodUnread ? 'unread' : null]
+          aria-label={[
+            t('Chat with Nod'),
+            nodWorking ? t('working') : null,
+            nodUnread ? t('unread') : null,
+          ]
             .filter(Boolean)
             .join(', ')}
           onClick={chatLink('/')}
@@ -527,7 +537,7 @@ export function BotNav({
                   history={false}
                 />
               ) : (
-                nodLine || 'Ask me anything'
+                nodLine || t('Ask me anything')
               )}
             </span>
           </span>
@@ -562,11 +572,11 @@ export function BotNav({
                         aria-label={[
                           bot.name,
                           bot.status === 'needs_you'
-                            ? 'needs you'
+                            ? t('needs you')
                             : bot.status === 'working'
-                              ? 'working'
+                              ? t('working')
                               : null,
-                          isUnread ? 'unread' : null,
+                          isUnread ? t('unread') : null,
                         ]
                           .filter(Boolean)
                           .join(', ')}
@@ -606,7 +616,7 @@ export function BotNav({
                         {isUnread && (
                           <span
                             className="bot-dot"
-                            aria-label="Unread"
+                            aria-label={t('Unread')}
                             style={dotColor(bot.avatar)}
                           />
                         )}
@@ -631,7 +641,7 @@ export function BotNav({
               onClick={link(item.path)}
             >
               <item.icon size={16} aria-hidden="true" />
-              <span>{item.label}</span>
+              <span>{t(item.label)}</span>
             </a>
           ))}
         <button
@@ -641,7 +651,7 @@ export function BotNav({
           onClick={onSettings}
         >
           <Settings size={16} aria-hidden="true" />
-          <span>Settings</span>
+          <span>{t('Settings')}</span>
         </button>
       </div>
       {menu && (
@@ -678,7 +688,8 @@ export function ChatTop({
   toolsRef?(element: HTMLDivElement | null): void;
 }) {
   const panel = useContext(PanelContext);
-  const summary = bot ? bot.job || 'No job yet' : 'Your main assistant';
+  const t = useT();
+  const summary = bot ? bot.job || t('No job yet') : t('Your main assistant');
   return (
     <header className="chat-top">
       <h1 className="chat-pill-wrap">
@@ -707,12 +718,14 @@ export function ChatTop({
               {panel.needs > 0 ? (
                 <>
                   <span className="chat-pill-dot" aria-hidden="true" />
-                  {panel.needs === 1 ? 'Needs you' : `${panel.needs} need you`}
+                  {panel.needs === 1
+                    ? t('Needs you')
+                    : t('{count} need you', { count: panel.needs })}
                 </>
               ) : (
                 <>
                   <LoaderCircle size={12} className="spin" aria-hidden="true" />
-                  {panel.running} running
+                  {t('{count} running', { count: panel.running })}
                 </>
               )}
             </span>
@@ -734,10 +747,10 @@ async function uploadAvatar(dataUrl: string) {
   return (await api<{ url: string }>('/api/uploads', { method: 'POST', body })).url;
 }
 
-function resizedImage(file: File) {
+function resizedImage(file: File, t: ReturnType<typeof useT>) {
   return new Promise<string>((resolve, reject) => {
     if (!/^image\/(png|jpeg|webp)$/.test(file.type))
-      return reject(new Error('Choose a PNG, JPG or WebP image.'));
+      return reject(new Error(t('Choose a PNG, JPG or WebP image.')));
     const url = URL.createObjectURL(file);
     const image = new Image();
     image.onload = () => {
@@ -764,7 +777,7 @@ function resizedImage(file: File) {
     };
     image.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error('This image could not be read.'));
+      reject(new Error(t('This image could not be read.')));
     };
     image.src = url;
   });
@@ -781,6 +794,7 @@ function AvatarMenu({
 }) {
   const [tab, setTab] = useState<'emoji' | 'upload'>('emoji');
   const [busy, setBusy] = useState(false);
+  const t = useT();
   const save = (next: string | Promise<string>, done?: string) => {
     setBusy(true);
     void Promise.resolve(next)
@@ -794,7 +808,7 @@ function AvatarMenu({
   };
   const available = useClayAvailable();
   return (
-    <div className="avatar-menu" role="dialog" aria-label="Change avatar">
+    <div className="avatar-menu" role="dialog" aria-label={t('Change avatar')}>
       {onCustomize && available && (
         <Button
           type="button"
@@ -805,7 +819,7 @@ function AvatarMenu({
             onCustomize();
           }}
         >
-          Customize 3D avatar…
+          {t('Customize 3D avatar…')}
         </Button>
       )}
       <div className="avatar-tabs" role="tablist">
@@ -822,7 +836,7 @@ function AvatarMenu({
             aria-selected={tab === key}
             onClick={() => setTab(key)}
           >
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -846,18 +860,18 @@ function AvatarMenu({
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 event.target.value = '';
-                if (file) save(resizedImage(file).then(uploadAvatar), 'Avatar updated');
+                if (file) save(resizedImage(file, t).then(uploadAvatar), t('Avatar updated'));
               }}
             />
             <Button render={<span />} variant="secondary" size="sm">
-              Choose image…
+              {t('Choose image…')}
             </Button>
           </label>
-          <span className="avatar-hint">PNG or JPG, square works best.</span>
+          <span className="avatar-hint">{t('PNG or JPG, square works best.')}</span>
         </div>
       )}
       <button type="button" className="sr-only" onClick={onClose}>
-        Close
+        {t('Close')}
       </button>
     </div>
   );
@@ -879,6 +893,7 @@ function AvatarField({
   onPick(next: string): Promise<unknown> | void;
 }) {
   const available = useClayAvailable();
+  const t = useT();
   const [menuOpen, setMenuOpen] = useState(false);
   const [clayOpen, setClayOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -921,7 +936,7 @@ function AvatarField({
         type="button"
         className="avatar-button"
         aria-expanded={menuOpen || clayOpen}
-        aria-label="Change avatar"
+        aria-label={t('Change avatar')}
         onClick={() => {
           if (available) {
             setError('');
@@ -963,7 +978,7 @@ function AvatarField({
             <ClayAvatarDialog
               open={clayOpen}
               mode="edit"
-              title={`Edit ${name}`}
+              title={t('Edit {name}', { name })}
               initialName={name}
               canEditName={false}
               avatar={avatar}
@@ -977,7 +992,7 @@ function AvatarField({
                 setError('');
                 try {
                   await onPick(next);
-                  toast('Avatar updated');
+                  toast(t('Avatar updated'));
                   setClayOpen(false);
                 } catch (cause) {
                   setError(errorMessage(cause));
@@ -993,6 +1008,7 @@ function AvatarField({
 
 export function NewBotDialog({ bots, onCreated }: { bots: Bot[]; onCreated(bot: Bot): void }) {
   const available = useClayAvailable();
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [avatar, setAvatar] = useState('');
@@ -1061,7 +1077,7 @@ export function NewBotDialog({ bots, onCreated }: { bots: Bot[]; onCreated(bot: 
         aria-describedby={undefined}
         finalFocus={() => !createdBot.current}
       >
-        <DialogTitle>Style your Nod</DialogTitle>
+        <DialogTitle>{t('Style your Nod')}</DialogTitle>
         <form
           autoComplete="off"
           onSubmit={(event) => {
@@ -1073,8 +1089,8 @@ export function NewBotDialog({ bots, onCreated }: { bots: Bot[]; onCreated(bot: 
             <AvatarField name={name.trim() || 'A'} avatar={avatar} onPick={setAvatar} />
             <Input
               autoFocus
-              aria-label="Name"
-              placeholder="Name"
+              aria-label={t('Name')}
+              placeholder={t('Name')}
               value={name}
               onFocus={(event) => event.currentTarget.select()}
               maxLength={botNameLimit}
@@ -1087,7 +1103,7 @@ export function NewBotDialog({ bots, onCreated }: { bots: Bot[]; onCreated(bot: 
           </div>
           {error && <Notice kind="error">{error}</Notice>}
           <Button type="submit" disabled={busy || !name.trim()}>
-            {busy ? 'Creating…' : 'Create'}
+            {busy ? t('Creating…') : t('Create')}
           </Button>
         </form>
       </DialogContent>
@@ -1096,6 +1112,7 @@ export function NewBotDialog({ bots, onCreated }: { bots: Bot[]; onCreated(bot: 
 }
 
 function NameField({ bot }: { bot: Bot }) {
+  const t = useT();
   const [value, setValue] = useState(bot.name);
   const editing = useRef(false);
   useEffect(() => {
@@ -1116,7 +1133,7 @@ function NameField({ bot }: { bot: Bot }) {
       className="panel-name"
       value={value}
       maxLength={botNameLimit}
-      aria-label="Name"
+      aria-label={t('Name')}
       onFocus={() => (editing.current = true)}
       onChange={(event) => setValue(event.target.value)}
       onBlur={commit}
@@ -1133,13 +1150,21 @@ function NameField({ bot }: { bot: Bot }) {
 }
 
 function InstructionsRow({ bot }: { bot: Bot }) {
+  const t = useT();
   const [editing, setEditing] = useState(false);
   const text = bot.instructions.trim();
   const words = text ? text.split(/\s+/u).length : 0;
   const lines = text ? text.split(/\n+/u).length : 0;
-  const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
+  const count = (n: number, unit: 'line' | 'word') =>
+    unit === 'line'
+      ? n === 1
+        ? t('{count} line', { count: n })
+        : t('{count} lines', { count: n })
+      : n === 1
+        ? t('{count} word', { count: n })
+        : t('{count} words', { count: n });
   const summary = !words
-    ? 'None'
+    ? t('None')
     : lines > 1
       ? `${count(lines, 'line')} · ${count(words, 'word')}`
       : count(words, 'word');
@@ -1148,10 +1173,10 @@ function InstructionsRow({ bot }: { bot: Bot }) {
       <button
         type="button"
         className="panel-row-head"
-        aria-label="Edit instructions"
+        aria-label={t('Edit instructions')}
         onClick={() => setEditing(true)}
       >
-        <span>Instructions</span>
+        <span>{t('Instructions')}</span>
         <span className="panel-row-value">{summary}</span>
         <ChevronRight size={14} aria-hidden="true" className="panel-row-icon" />
       </button>
@@ -1161,6 +1186,7 @@ function InstructionsRow({ bot }: { bot: Bot }) {
 }
 
 function InstructionsDialog({ bot, onClose }: { bot: Bot; onClose(): void }) {
+  const t = useT();
   const [value, setValue] = useState(bot.instructions);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -1180,10 +1206,12 @@ function InstructionsDialog({ bot, onClose }: { bot: Bot; onClose(): void }) {
   return (
     <Dialog open onOpenChange={(next) => !next && !busy && onClose()}>
       <DialogContent className="instructions-dialog">
-        <DialogTitle>Instructions</DialogTitle>
+        <DialogTitle>{t('Instructions')}</DialogTitle>
         <DialogDescription>
-          Tell {bot.name} what to always or never do. Instructions shape its answers but never
-          approve an action.
+          {t(
+            'Tell {name} what to always or never do. Instructions shape its answers but never approve an action.',
+            { name: bot.name },
+          )}
         </DialogDescription>
         <form
           onSubmit={(event) => {
@@ -1196,8 +1224,8 @@ function InstructionsDialog({ bot, onClose }: { bot: Bot; onClose(): void }) {
             value={value}
             rows={10}
             autoFocus
-            aria-label="Instructions"
-            placeholder="Keep answers short. Always reply in English."
+            aria-label={t('Instructions')}
+            placeholder={t('Keep answers short. Always reply in English.')}
             maxLength={botInstructionsLimit}
             disabled={busy}
             onChange={(event) => {
@@ -1213,10 +1241,10 @@ function InstructionsDialog({ bot, onClose }: { bot: Bot; onClose(): void }) {
           {error && <Notice kind="error">{error}</Notice>}
           <div className="instructions-dialog-actions">
             <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button type="submit" disabled={busy || !changed}>
-              {busy ? 'Saving…' : 'Save'}
+              {busy ? t('Saving…') : t('Save')}
             </Button>
           </div>
         </form>
@@ -1405,6 +1433,7 @@ export function BotPanel({
   onClose(): void;
   onClosed(): void;
 }) {
+  const t = useT();
   const [tab, setTab] = useState<'work' | 'settings'>('work');
   useEffect(() => {
     if (dialogOpen) return;
@@ -1416,7 +1445,7 @@ export function BotPanel({
     return () => document.removeEventListener('keydown', key);
   }, [onClose, dialogOpen]);
   const close = (
-    <Button variant="ghost" size="icon" aria-label="Close settings" onClick={onClose}>
+    <Button variant="ghost" size="icon" aria-label={t('Close settings')} onClick={onClose}>
       <X size={16} aria-hidden="true" />
     </Button>
   );
@@ -1424,7 +1453,7 @@ export function BotPanel({
     <aside
       id="bot-panel"
       className={`bot-panel${closing ? ' bot-panel-closing' : ''}`}
-      aria-label={bot ? `${bot.name} settings` : 'Nod settings'}
+      aria-label={bot ? t('{name} settings', { name: bot.name }) : t('Nod settings')}
       inert={closing}
       onTransitionEnd={(event) => {
         if (closing && event.target === event.currentTarget && event.propertyName === 'opacity')
@@ -1453,7 +1482,7 @@ export function BotPanel({
             ) : (
               <>
                 <h2>Nod</h2>
-                <p>Your main assistant</p>
+                <p>{t('Your main assistant')}</p>
               </>
             )}
           </div>
@@ -1462,11 +1491,11 @@ export function BotPanel({
       <Tabs
         id="panel-tabs"
         panelId="panel-body"
-        label={bot ? `${bot.name} panel` : 'Nod panel'}
+        label={bot ? t('{name} panel', { name: bot.name }) : t('Nod panel')}
         className="panel-tabs"
         items={[
-          { value: 'work', label: 'Tasks' },
-          { value: 'settings', label: 'Settings' },
+          { value: 'work', label: t('Tasks') },
+          { value: 'settings', label: t('Settings') },
         ]}
         value={tab}
         onValueChange={setTab}
@@ -1490,7 +1519,7 @@ export function BotPanel({
             <div className="panel-rows">
               <div className="panel-row">
                 <div className="panel-row-head panel-row-still">
-                  <span>Model</span>
+                  <span>{t('Model')}</span>
                   <BotModel bot={bot} />
                 </div>
               </div>
@@ -1504,7 +1533,7 @@ export function BotPanel({
             <div className="panel-rows">
               <div className="panel-row">
                 <div className="panel-row-head panel-row-still">
-                  <span>Model</span>
+                  <span>{t('Model')}</span>
                   <span className="panel-row-value">
                     <NodModelName />
                   </span>
@@ -1512,14 +1541,14 @@ export function BotPanel({
               </div>
               <div className="panel-row">
                 <div className="panel-row-head panel-row-still">
-                  <span>Apps</span>
-                  <span className="panel-row-value">All connected apps</span>
+                  <span>{t('Apps')}</span>
+                  <span className="panel-row-value">{t('All connected apps')}</span>
                 </div>
               </div>
               <div className="panel-row">
                 <div className="panel-row-head panel-row-still">
-                  <span>Memory</span>
-                  <span className="panel-row-value">Yours</span>
+                  <span>{t('Memory')}</span>
+                  <span className="panel-row-value">{t('Yours')}</span>
                 </div>
               </div>
             </div>

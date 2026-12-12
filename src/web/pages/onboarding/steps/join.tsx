@@ -11,11 +11,13 @@ import { ServiceLogo } from '../../../components/service-logo';
 import { Checkbox, Input } from '../../../components/ui';
 import { api, errorMessage } from '../../../lib/api';
 import { analyticsForCurrentSession, captureAnalytics } from '../../../lib/analytics';
+import { useT } from '../../../lib/i18n';
 import type { StepProps } from '..';
 import { Bubble, Footer, Messages } from '../motion';
 import { readStored } from '../storage';
 
 export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: StepProps) {
+  const t = useT();
   const [email, setEmail] = useState('');
   const [consent, setConsent] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -80,15 +82,15 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
           <Bubble>
             {canSubscribe ? (
               <>
-                <strong>Stay up to date.</strong> Leave your email for updates about Nod and other
-                n8n products.
+                <strong>{t('Stay up to date.')}</strong>{' '}
+                {t('Leave your email for updates about Nod and other n8n products.')}
               </>
             ) : (
-              <>Join the Nod community on Discord or the forum.</>
+              <>{t('Join the Nod community on Discord or the forum.')}</>
             )}
           </Bubble>,
           <Bubble>
-            Use Report bug at the top of the chat for problems, ideas and feature requests.
+            {t('Use Report bug at the top of the chat for problems, ideas and feature requests.')}
           </Bubble>,
         ]}
       />
@@ -112,7 +114,7 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
             }}
           >
             <label className="sr-only" htmlFor="ob-join-email">
-              Email address
+              {t('Email address')}
             </label>
             <Input
               id="ob-join-email"
@@ -140,22 +142,22 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
                 }}
               />
               <span>
-                {updatesEmailConsent.text}{' '}
+                {t(updatesEmailConsent.text)}{' '}
                 <a href={updatesEmailConsent.privacyUrl} target="_blank" rel="noreferrer">
-                  Privacy policy
+                  {t('Privacy policy')}
                 </a>
               </span>
             </label>
             {error && (
               <p id="ob-join-error" className="ob-join-feedback ob-join-error" role="alert">
-                {error.message}
+                {t(error.message)}
                 {error.field === 'server' && (
                   <button
                     type="button"
                     className="ob-join-retry"
                     onClick={() => void advance(true)}
                   >
-                    Try again
+                    {t('Try again')}
                   </button>
                 )}
               </p>
@@ -165,8 +167,9 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
       )}
       {canSubscribe && (
         <p className="ob-join-consent-note">
-          Unsubscribe via the link in every email. Unlink your email from usage data at
-          privacy@n8n.io.
+          {t(
+            'Unsubscribe via the link in every email. Unlink your email from usage data at privacy@n8n.io.',
+          )}
         </p>
       )}
       <div className="ob-join-community" data-analytics-public>
@@ -178,7 +181,7 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
             onClick={() => captureAnalytics('onboarding_community_opened', { channel: 'discord' })}
           >
             <ServiceLogo slug="discord" logoUrl="/logos/discord.svg" size={18} />
-            <span>Chat with the Nod team and community on Discord</span>
+            <span>{t('Chat with the Nod team and community on Discord')}</span>
             <ArrowUpRight size={16} aria-hidden="true" />
           </a>
           <a
@@ -188,7 +191,7 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
             onClick={() => captureAnalytics('onboarding_community_opened', { channel: 'forum' })}
           >
             <ServiceLogo slug="n8n" logoUrl="/logos/n8n.svg" size={18} />
-            <span>Share ideas and help shape Nod on the forum</span>
+            <span>{t('Share ideas and help shape Nod on the forum')}</span>
             <ArrowUpRight size={16} aria-hidden="true" />
           </a>
         </div>
@@ -196,7 +199,7 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
       <Footer
         onBack={onBack}
         onNext={() => void advance()}
-        nextLabel={error?.field === 'server' ? 'Continue to chat' : (nextLabel ?? 'Continue')}
+        nextLabel={error?.field === 'server' ? t('Continue to chat') : (nextLabel ?? 'Continue')}
         busy={saving}
       />
     </section>

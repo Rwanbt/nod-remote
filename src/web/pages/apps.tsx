@@ -16,6 +16,7 @@ import { api, ApiError, errorMessage } from '../lib/api';
 import { connectionUrl, readSetup } from '../lib/connection-url';
 import { searchApps } from '../lib/app-search';
 import { navigate } from '../lib/navigation';
+import { useT } from '../lib/i18n';
 import { desktopLinksAvailable, openConnection } from '../lib/desktop';
 import {
   connectionGroups,
@@ -90,6 +91,7 @@ export function Apps({
     refresh: refreshCatalog,
   } = usePageData<Connection[]>('/api/apps/catalog');
   const tabsId = useId();
+  const t = useT();
   const [view, setView] = useState<'all' | 'connected'>('all');
   const seen = useRef(false);
   useEffect(() => {
@@ -221,8 +223,8 @@ export function Apps({
     if (outcome !== 'connected' && outcome !== 'continued')
       setError(
         outcome === 'cancelled'
-          ? 'Connection cancelled. Try again.'
-          : 'The app could not connect. Try again.',
+          ? t('Connection cancelled. Try again.')
+          : t('The app could not connect. Try again.'),
       );
     url.searchParams.delete('connection');
     url.searchParams.delete('service');
@@ -360,8 +362,8 @@ export function Apps({
     try {
       if (popup) {
         popup.opener = null;
-        popup.document.title = 'Connect to Nod';
-        popup.document.body.textContent = 'Preparing secure sign-in…';
+        popup.document.title = t('Connect to Nod');
+        popup.document.body.textContent = t('Preparing secure sign-in…');
       }
     } catch {}
     request.signal.addEventListener('abort', () => popup?.close(), { once: true });
@@ -419,7 +421,7 @@ export function Apps({
             proposal.searchParams.get('connect')!,
           )
         )
-          throw new Error('The app sign-in could not be opened. Try again.');
+          throw new Error(t('The app sign-in could not be opened. Try again.'));
         popup?.close();
         completion.transfer(proposal.searchParams.get('connect')!);
         window.history.pushState(null, '', `${proposal.pathname}${proposal.search}`);
@@ -430,7 +432,7 @@ export function Apps({
         return;
       }
       if (result.attempt !== undefined && !/^[A-Za-z0-9_-]{43}$/.test(result.attempt))
-        throw new Error('The app sign-in could not be opened. Try again.');
+        throw new Error(t('The app sign-in could not be opened. Try again.'));
       const pending = { ...context, url, attempt: result.attempt };
       flushSync(() => setSignIn(pending));
       let opened = false;
@@ -550,9 +552,9 @@ export function Apps({
               description={service.description}
               badge={
                 service.status === 'not_configured' && (
-                  <Tooltip content="Sign-in unavailable">
+                  <Tooltip content={t('Sign-in unavailable')}>
                     <span className="app-card-attention">
-                      <AlertCircle size={14} aria-label="Sign-in unavailable" />
+                      <AlertCircle size={14} aria-label={t('Sign-in unavailable')} />
                     </span>
                   </Tooltip>
                 )
@@ -565,8 +567,22 @@ export function Apps({
                     className="app-manage"
                     data-manage-service={key}
                     data-pointer-restored={pointerRestoredService === key || undefined}
-                    aria-label={`Manage ${service.name} accounts (${accounts.length})${issue ? ', sign-in required' : ''}`}
-                    title={`${accounts.length} ${accounts.length === 1 ? 'account' : 'accounts'}${issue ? ' · Sign-in required' : ''} · Manage accounts`}
+                    aria-label={
+                      issue
+                        ? t('Manage {name} accounts ({count}), sign-in required', {
+                            name: service.name,
+                            count: accounts.length,
+                          })
+                        : t('Manage {name} accounts ({count})', {
+                            name: service.name,
+                            count: accounts.length,
+                          })
+                    }
+                    title={`${
+                      accounts.length === 1
+                        ? t('1 account')
+                        : t('{count} accounts', { count: accounts.length })
+                    }${issue ? ` · ${t('Sign-in required')}` : ''} · ${t('Manage accounts')}`}
                     onKeyDown={() => setPointerRestoredService(null)}
                     onBlur={() => setPointerRestoredService(null)}
                     onClick={(event) => {
@@ -589,7 +605,7 @@ export function Apps({
                     size="sm"
                     className="app-connect"
                     data-connect-service={key}
-                    aria-label={`Connect ${service.name}`}
+                    aria-label={t('Connect {name}', { name: service.name })}
                     aria-busy={busy === `connect:${service.slug}`}
                     disabled={service.status === 'not_configured' || locked}
                     onClick={() =>
@@ -598,7 +614,7 @@ export function Apps({
                         : void connect(service, 'apps')
                     }
                   >
-                    {busy === `connect:${service.slug}` ? 'Opening…' : 'Connect'}
+                    {busy === `connect:${service.slug}` ? t('Opening…') : t('Connect')}
                   </Button>
                 )
               }
@@ -621,13 +637,13 @@ export function Apps({
           onClick={(event) => openManualMcp(event.currentTarget)}
         >
           <Plus size={16} aria-hidden="true" />
-          Connect MCP
+          {t('Connect MCP')}
         </Button>
       </header>
       {configuration && <SetupNotice configuration={configuration} />}
       {connectedApp && (
         <Notice kind="success" onDismiss={() => setConnectedApp('')}>
-          {connectedApp} connected.
+          {t('{name} connected.', { name: connectedApp })}
           <div className="notice-actions">
             <Button
               variant="outline"
@@ -637,7 +653,7 @@ export function Apps({
                 navigate('/');
               }}
             >
-              Open chat
+              {t('Open chat')}
             </Button>
           </div>
         </Notice>
@@ -648,14 +664,14 @@ export function Apps({
           {loadError}{' '}
           {!connections && (
             <Button variant="ghost" size="sm" disabled={loading} onClick={() => void refresh()}>
-              Retry
+              {t('Retry')}
             </Button>
           )}
         </Notice>
       )}
       {!connections ? (
         loading ? (
-          <Loading label="Checking apps…" />
+          <Loading label={t('Checking apps…')} />
         ) : null
       ) : (
         <>
@@ -663,11 +679,11 @@ export function Apps({
             id={tabsId}
             panelId={`${tabsId}-panel`}
             className="apps-views"
-            label="App views"
+            label={t('App views')}
             value={view}
             items={[
-              { value: 'all', label: 'All', count: groups.length },
-              { value: 'connected', label: 'Connected', count: connectedCount },
+              { value: 'all', label: t('All'), count: groups.length },
+              { value: 'connected', label: t('Connected'), count: connectedCount },
             ]}
             onValueChange={(value) => {
               selectView(value);
@@ -678,8 +694,8 @@ export function Apps({
             <SearchField
               inputRef={appSearch}
               type="search"
-              aria-label="Search apps"
-              placeholder="Search apps"
+              aria-label={t('Search apps')}
+              placeholder={t('Search apps')}
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
@@ -692,18 +708,18 @@ export function Apps({
             />
             <SearchPicker
               multiple
-              triggerLabel="Categories"
+              triggerLabel={t('Categories')}
               icon={<ListFilter size={16} aria-hidden="true" />}
               className="app-category-trigger"
               value={selectedCategories}
               options={categories.map((value) => ({ value, label: categoryLabel(value) }))}
               labels={{
-                choose: 'Filter by categories',
-                search: 'Search categories',
-                placeholder: 'Search categories',
-                clear: 'Clear category search',
-                list: 'App categories',
-                empty: 'No matching categories.',
+                choose: t('Filter by categories'),
+                search: t('Search categories'),
+                placeholder: t('Search categories'),
+                clear: t('Clear category search'),
+                list: t('App categories'),
+                empty: t('No matching categories.'),
               }}
               onChange={(values) => {
                 setSelectedCategories(values);
@@ -712,14 +728,14 @@ export function Apps({
             />
           </div>
           {selectedCategories.length > 0 && (
-            <div className="app-category-filters" aria-label="Selected categories">
+            <div className="app-category-filters" aria-label={t('Selected categories')}>
               {selectedCategories.map((name) => (
                 <Button
                   key={name}
                   variant="secondary"
                   size="sm"
                   className="app-category-chip"
-                  aria-label={`Remove ${categoryLabel(name)} filter`}
+                  aria-label={t('Remove {name} filter', { name: categoryLabel(name) })}
                   onClick={() => toggleCategory(name)}
                 >
                   <span>{categoryLabel(name)}</span>
@@ -727,7 +743,7 @@ export function Apps({
                 </Button>
               ))}
               <Button variant="ghost" size="sm" onClick={clearCategories}>
-                Clear all
+                {t('Clear all')}
               </Button>
             </div>
           )}
@@ -740,26 +756,26 @@ export function Apps({
           >
             {view === 'all' && catalogError && (
               <Notice>
-                More apps could not be loaded. {catalogError}{' '}
+                {t('More apps could not be loaded.')} {catalogError}{' '}
                 <Button
                   variant="ghost"
                   size="sm"
                   disabled={catalogLoading || catalogRefreshing}
                   onClick={() => void refreshCatalog()}
                 >
-                  Retry
+                  {t('Retry')}
                 </Button>
               </Notice>
             )}
             {connected.length > 0 && (
-              <section className="apps-group" aria-label="Connected apps">
-                {view === 'all' && <h2 id="apps-connected">Connected</h2>}
+              <section className="apps-group" aria-label={t('Connected apps')}>
+                {view === 'all' && <h2 id="apps-connected">{t('Connected')}</h2>}
                 {cards(connected)}
               </section>
             )}
             {view === 'all' && available.length > 0 && (
               <section className="apps-group" aria-labelledby="apps-available">
-                <h2 id="apps-available">More</h2>
+                <h2 id="apps-available">{t('More')}</h2>
                 {cards(available.slice(0, visibleCount), true)}
                 {available.length > visibleCount && (
                   <div className="app-catalog-end" ref={catalogEnd} aria-hidden="true" />
@@ -767,25 +783,25 @@ export function Apps({
               </section>
             )}
             {view === 'all' && catalogLoading && !available.length && (
-              <Loading label="Loading more apps…" />
+              <Loading label={t('Loading more apps…')} />
             )}
             {empty && (
               <div className="apps-empty">
                 <h2>
                   {hasFilters
                     ? view === 'connected'
-                      ? 'No connected apps found'
-                      : 'No apps found'
+                      ? t('No connected apps found')
+                      : t('No apps found')
                     : view === 'connected'
-                      ? 'No connected apps yet'
-                      : 'No apps available'}
+                      ? t('No connected apps yet')
+                      : t('No apps available')}
                 </h2>
                 <p>
                   {hasFilters
-                    ? 'Try a different search or clear your filters.'
+                    ? t('Try a different search or clear your filters.')
                     : view === 'connected'
-                      ? 'Connect your first app to use it with Nod.'
-                      : 'Reload the catalog to check for available apps.'}
+                      ? t('Connect your first app to use it with Nod.')
+                      : t('Reload the catalog to check for available apps.')}
                 </p>
                 <Button
                   variant="outline"
@@ -807,13 +823,13 @@ export function Apps({
                 >
                   {hasFilters
                     ? selectedCategories.length
-                      ? 'Clear filters'
-                      : 'Clear search'
+                      ? t('Clear filters')
+                      : t('Clear search')
                     : view === 'connected'
-                      ? 'Browse apps'
+                      ? t('Browse apps')
                       : catalogRefreshing
-                        ? 'Reloading…'
-                        : 'Reload apps'}
+                        ? t('Reloading…')
+                        : t('Reload apps')}
                 </Button>
               </div>
             )}
@@ -821,9 +837,9 @@ export function Apps({
               <IntegrationCard
                 id="app-connection-help"
                 className="app-connection-help"
-                name="Connect another tool"
+                name={t('Connect another tool')}
                 logo={<MessageCircle aria-hidden="true" />}
-                description="Tell Nod what you use and get help setting it up."
+                description={t('Tell Nod what you use and get help setting it up.')}
                 actions={
                   <Button
                     variant="outline"
@@ -836,7 +852,7 @@ export function Apps({
                       )
                     }
                   >
-                    Ask Nod
+                    {t('Ask Nod')}
                   </Button>
                 }
               />
@@ -853,11 +869,11 @@ export function Apps({
             <span className="app-connect-logo" aria-hidden="true">
               <img src="/logos/whatsapp.svg" alt="" width={36} height={36} />
             </span>
-            <DialogTitle>Chat with Nod on WhatsApp?</DialogTitle>
+            <DialogTitle>{t('Chat with Nod on WhatsApp?')}</DialogTitle>
             <DialogDescription>
-              To message Nod from your own WhatsApp, link it in Channels. Here you can instead
-              connect a WhatsApp Business account, so Nod can send messages from that business. It
-              needs a Meta Business account.
+              {t(
+                'To message Nod from your own WhatsApp, link it in Channels. Here you can instead connect a WhatsApp Business account, so Nod can send messages from that business. It needs a Meta Business account.',
+              )}
             </DialogDescription>
           </div>
           <div className="app-connect-actions">
@@ -869,7 +885,7 @@ export function Apps({
                 if (connection) void connect(connection, 'apps');
               }}
             >
-              Connect a Business account
+              {t('Connect a Business account')}
             </Button>
             <Button
               onClick={() => {
@@ -881,7 +897,7 @@ export function Apps({
                 navigate('/channels?connect=whatsapp');
               }}
             >
-              Open Channels
+              {t('Open Channels')}
             </Button>
           </div>
         </DialogContent>

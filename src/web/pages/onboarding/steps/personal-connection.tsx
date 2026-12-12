@@ -15,6 +15,7 @@ import { useAppSignIn } from '../../../hooks/use-app-sign-in';
 import { api, errorMessage } from '../../../lib/api';
 import { analyticsForCurrentSession } from '../../../lib/analytics';
 import { connectionGroups, connectionIssue, removeConnection } from '../../../lib/secondary-pages';
+import { useT } from '../../../lib/i18n';
 import type { StepProps } from '..';
 import { Bubble, Footer, Messages, useReveal } from '../motion';
 import { ComposioMark, connectionSequence } from './connection-preview';
@@ -54,6 +55,7 @@ export function PersonalConnection({
   action: string;
   note: string;
 }) {
+  const t = useT();
   const { revealed, typing, done, skip } = useReveal(connectionSequence, {
     enabled: arrived === 'forward' && !quiet,
   });
@@ -214,7 +216,7 @@ export function PersonalConnection({
           <Bubble>
             {typeof introduction === 'function'
               ? introduction(apps.data?.filter(ownedAccount) ?? [])
-              : introduction}
+              : t(introduction)}
           </Bubble>,
         ]}
       />
@@ -235,7 +237,7 @@ export function PersonalConnection({
                     <span data-analytics-private>{(account ?? reconnect)?.accountEmail}</span>
                   ),
                   !account && reconnect && connectionIssue(reconnect),
-                  !loading && !service && !unavailable && 'Unavailable right now',
+                  !loading && !service && !unavailable && t('Unavailable right now'),
                 ].filter(Boolean)}
                 error={provider === slug ? signInIssue(signIn) || error : ''}
                 actions={
@@ -249,7 +251,7 @@ export function PersonalConnection({
                       variant="ghost"
                       size="sm"
                       className="ob-personal-manage"
-                      aria-label={`Manage ${name} accounts`}
+                      aria-label={t('Manage {name} accounts', { name })}
                       disabled={Boolean(pending || recovering)}
                       onClick={(event) => {
                         manageTrigger.current = event.currentTarget;
@@ -258,24 +260,28 @@ export function PersonalConnection({
                         setManageService(slug);
                       }}
                     >
-                      Manage
+                      {t('Manage')}
                     </Button>
                   ) : (
                     <Button
                       variant="secondary"
                       size="sm"
-                      aria-label={`${reconnect ? 'Reconnect' : 'Connect'} ${name}${reconnect ? '' : ' via Composio'}`}
+                      aria-label={
+                        reconnect
+                          ? t('Reconnect {name}', { name })
+                          : t('Connect {name} via Composio', { name })
+                      }
                       disabled={!canConnect(slug) || Boolean(pending)}
                       onClick={() => connect(slug)}
                     >
                       {error && provider === slug ? (
-                        'Try again'
+                        t('Try again')
                       ) : reconnect ? (
-                        'Reconnect'
+                        t('Reconnect')
                       ) : (
                         <>
                           <ComposioMark />
-                          {action}
+                          {t(action)}
                         </>
                       )}
                     </Button>
@@ -287,14 +293,16 @@ export function PersonalConnection({
                     className="ob-personal-retry"
                     key={connection.connectionId ?? connection.accountId}
                   >
-                    <p>Disconnection wasn’t confirmed.</p>
+                    <p>{t('Disconnection wasn’t confirmed.')}</p>
                     <Button
                       variant="ghost"
                       size="sm"
                       disabled={Boolean(recovering || pending || !connection.connectionId)}
                       onClick={() => void retryDisconnection(connection)}
                     >
-                      {recovering === connection.connectionId ? 'Checking…' : 'Retry disconnection'}
+                      {recovering === connection.connectionId
+                        ? t('Checking…')
+                        : t('Retry disconnection')}
                     </Button>
                   </div>
                 ))}
@@ -302,12 +310,12 @@ export function PersonalConnection({
             );
           })}
         </div>
-        {!connected && <p className="ob-personal-muted">{note}</p>}
+        {!connected && <p className="ob-personal-muted">{t(note)}</p>}
         {unavailable && (
           <div className="ob-personal-retry">
-            <p className="ob-personal-muted">{unavailable}</p>
+            <p className="ob-personal-muted">{t(unavailable)}</p>
             <Button variant="ghost" size="sm" disabled={reloading} onClick={() => void reload()}>
-              Try again
+              {t('Try again')}
             </Button>
           </div>
         )}
@@ -321,7 +329,7 @@ export function PersonalConnection({
         show={revealed >= 3}
         onBack={onBack}
         onNext={onNext}
-        skipLabel={`Continue without ${kind}`}
+        skipLabel={kind === 'email' ? t('Continue without email') : t('Continue without calendar')}
         onSkip={
           connected
             ? undefined

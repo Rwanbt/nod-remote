@@ -11,6 +11,7 @@ import { useRender } from '@base-ui/react/use-render';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { Check, ChevronDown, LoaderCircle, Search, X } from './icons';
 import { cn } from '../lib/utils';
+import { translate } from '../lib/i18n';
 import { PasswordInput } from './password-input';
 import { Tooltip, type TooltipProps } from './tooltip';
 import { useUnmountOnClose } from './unmount-on-close';
@@ -215,7 +216,7 @@ export function DialogContent({
         {children}
         <DialogPrimitive.Close
           className="button button-ghost button-icon dialog-close"
-          aria-label="Close"
+          aria-label={translate('Close')}
         >
           <X size={16} />
         </DialogPrimitive.Close>
@@ -468,7 +469,7 @@ export function Notice({
           variant="ghost"
           size="icon"
           className="notice-dismiss"
-          aria-label="Dismiss notification"
+          aria-label={translate('Dismiss notification')}
           onClick={onDismiss}
         >
           <X size={16} aria-hidden="true" />

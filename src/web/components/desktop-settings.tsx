@@ -8,8 +8,10 @@ import {
 } from '../lib/desktop';
 import { errorMessage } from '../lib/api';
 import { analyticsForCurrentSession } from '../lib/analytics';
+import { useT } from '../lib/i18n';
 
 export function useDesktopSettings(enabled = true) {
+  const t = useT();
   const [settings, setSettings] = useState<DesktopSettings | null>(null);
   const [loading, setLoading] = useState(enabled);
   const [busy, setBusy] = useState(false);
@@ -42,7 +44,7 @@ export function useDesktopSettings(enabled = true) {
     };
   }, [enabled, refresh]);
   async function save(change: DesktopSettingsChange) {
-    if (pending.current) throw new Error('Wait for your settings to finish saving.');
+    if (pending.current) throw new Error(t('Wait for your settings to finish saving.'));
     const previous = settings;
     const capture = analyticsForCurrentSession();
     pending.current = true;

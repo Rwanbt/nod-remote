@@ -6,3 +6,4 @@ dist
 pnpm-lock.yaml
 src/server/trust-jev-model.json
 src/web/lib/clay
+apps/android

@@ -77,6 +77,7 @@ import { usePageData } from './hooks/use-page-data';
 import { resolveBrowserRegion, setDateFormat } from './lib/date-format';
 import { useBrowserTimeZone } from './hooks/use-browser-time-zone';
 import { finishOnboarding } from './lib/onboarding';
+import { translate } from './lib/i18n';
 import {
   desktopRuntimeAvailable,
   desktopSettingsAvailable,
@@ -432,7 +433,7 @@ function Workspace({
                   !(openBotId && (openBot || !state)) &&
                   !sidebarItems.some((item) => item.path === path) && (
                     <div className="empty-state">
-                      <h1>This page isn’t here.</h1>
+                      <h1>{translate('This page isn’t here.')}</h1>
                       <Button variant="outline" onClick={() => navigate('/')}>
                         <ArrowLeft size={16} />
                         Back to chat
@@ -717,7 +718,7 @@ function AuthenticatedApp({
     <>
       {!allowed ? (
         <main className="empty-state">
-          <h1>This page isn’t here.</h1>
+          <h1>{translate('This page isn’t here.')}</h1>
           <Button variant="outline" onClick={() => navigate('/')}>
             Back to chat
           </Button>
@@ -739,7 +740,7 @@ function AuthenticatedApp({
           <Payment key={payment[1]} id={payment[1]} />
         </Suspense>
       ) : onboarding ? (
-        <Suspense fallback={<SetupProgress title="Opening Nod…" />}>
+        <Suspense fallback={<SetupProgress title={translate('Opening Nod…')} />}>
           <Onboarding
             user={session.user!}
             onFeedback={openFeedback}
@@ -905,8 +906,8 @@ function AccountApp({
         <main className="initial-loading">
           <Notice>
             {path !== '/'
-              ? 'This page needs an updated desktop app or a fresh connection.'
-              : 'Nod could not confirm your desktop session.'}
+              ? translate('This page needs an updated desktop app or a fresh connection.')
+              : translate('Nod could not confirm your desktop session.')}
           </Notice>
           <div className="notice-actions">
             {path !== '/' && (
@@ -918,22 +919,22 @@ function AccountApp({
                   void sessionState.refresh();
                 }}
               >
-                Back to chat
+                {translate('Back to chat')}
               </Button>
             )}
             <Button variant="outline" onClick={() => void sessionState.refresh()}>
-              Try again
+              {translate('Try again')}
             </Button>
           </div>
         </main>
       );
-  if (sessionState.loading) return <SetupProgress title="Opening Nod…" />;
+  if (sessionState.loading) return <SetupProgress title={translate('Opening Nod…')} />;
   if (!session?.user || !session.settings)
     return (
       <main className="initial-loading">
-        <Notice>{sessionState.error || 'Nod could not be opened.'}</Notice>
+        <Notice>{sessionState.error || translate('Nod could not be opened.')}</Notice>
         <Button variant="outline" onClick={() => void sessionState.refresh()}>
-          Try again
+          {translate('Try again')}
         </Button>
       </main>
     );
@@ -983,7 +984,10 @@ export function App({ sessionState }: { sessionState: ReturnType<typeof useSessi
     <>
       {desktopSettingsAvailable() && <div className="desktop-titlebar" aria-hidden="true" />}
       {updating ? (
-        <SetupProgress title="Updating Nod…" description="Nod reopens when it’s done." />
+        <SetupProgress
+          title={translate('Updating Nod…')}
+          description={translate('Nod reopens when it’s done.')}
+        />
       ) : /^\/privacy\/?$/.test(path) ? (
         <Suspense fallback={null}>
           <Privacy />

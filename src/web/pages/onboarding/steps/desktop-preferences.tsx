@@ -5,6 +5,7 @@ import { Button, Notice } from '../../../components/ui';
 import { analyticsForCurrentSession } from '../../../lib/analytics';
 import { errorMessage } from '../../../lib/api';
 import { desktopSetup, completeDesktopPreferences } from '../../../lib/desktop';
+import { useT } from '../../../lib/i18n';
 import { Messages } from '../motion';
 
 export function DesktopPreferencesSetup({
@@ -14,6 +15,7 @@ export function DesktopPreferencesSetup({
   onReady(): void;
   steps: readonly OnboardingStep[];
 }) {
+  const t = useT();
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   const ready = useRef(onReady);
@@ -35,7 +37,7 @@ export function DesktopPreferencesSetup({
       .then((value) => {
         if (!current) return;
         if (value.preferenceStep !== 'complete')
-          throw new Error('Nod couldn’t finish setup. Try again.');
+          throw new Error(t('Nod couldn’t finish setup. Try again.'));
         ready.current();
       })
       .catch((cause) => {
@@ -60,7 +62,7 @@ export function DesktopPreferencesSetup({
                 setRetry((value) => value + 1);
               }}
             >
-              Try again
+              {t('Try again')}
             </Button>
           </Notice>
         )}

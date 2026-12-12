@@ -26,6 +26,7 @@ import type { Artifact, Message } from '../../shared/contracts';
 import { fileBytes } from '../../shared/files';
 import { messageTextLimit, messageTooLongError } from '../../shared/message-limits';
 import { api, errorMessage } from '../lib/api';
+import { useT } from '../lib/i18n';
 import { isEditingTarget, shortcutLabel } from '../lib/navigation';
 import { Tooltip } from './tooltip';
 import { captureAnalytics } from '../lib/analytics';
@@ -132,6 +133,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   },
   ref,
 ) {
+  const t = useT();
   const [internalText, setInternalText] = useState(controlledText ?? '');
   const text = controlledText !== undefined ? controlledText : internalText;
   const setText = (value: SetStateAction<string>) => {
@@ -208,8 +210,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     upload: (_files: File[], _method: 'paste') => {},
   });
   const placeholder = busy
-    ? `Send another message to ${name}…`
-    : (emptyPlaceholder ?? `Message ${name}…`);
+    ? t('Send another message to {name}…', { name })
+    : (emptyPlaceholder ?? t('Message {name}…', { name }));
   const currentPlaceholder = useRef(placeholder);
   currentPlaceholder.current = placeholder;
   const extensions = useMemo(
@@ -230,7 +232,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     editorProps: {
       attributes: {
         role: 'textbox',
-        'aria-label': `Message ${name}`,
+        'aria-label': t('Message {name}', { name }),
         'aria-multiline': 'true',
         'aria-describedby': 'composer-keyboard-hint',
         class: 'composer-editor message-text',
@@ -320,7 +322,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         setText(saved.text);
       }
       if (!replyTo) restoreReply?.(saved.reply);
-      if (saved.missing.length) setError(`Attach these files again: ${saved.missing.join(', ')}`);
+      if (saved.missing.length)
+        setError(t('Attach these files again: {files}', { files: saved.missing.join(', ') }));
       void renewAttachments(saved.attachments.map((item) => item.id));
     }
     if (pendingPrepend.current.length) {
@@ -529,7 +532,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             const artifact = available.get(value.artifact!.id);
             return artifact
               ? { ...value, artifact, state: 'ready', error: undefined }
-              : { ...value, state: 'failed', error: 'An attachment is unavailable.' };
+              : { ...value, state: 'failed', error: t('An attachment is unavailable.') };
           }),
         );
     } catch (cause) {
@@ -567,7 +570,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         );
         try {
           const body = new FormData();
-          if (!item.file) throw new Error('Choose this file again.');
+          if (!item.file) throw new Error(t('Choose this file again.'));
           body.append('file', item.file);
           const artifact = await api<Artifact>('/api/uploads', {
             method: 'POST',
@@ -627,7 +630,10 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     setError('');
     if (rejected.length) {
       setError(
-        `${rejected.map((file) => file.name).join(', ')} must be ${fileBytes / 1024 / 1024} MB or smaller. The other files were kept.`,
+        t('{files} must be {size} MB or smaller. The other files were kept.', {
+          files: rejected.map((file) => file.name).join(', '),
+          size: fileBytes / 1024 / 1024,
+        }),
       );
       files = files.filter((file) => file.size <= fileBytes);
       if (!files.length) {
@@ -968,30 +974,30 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       ? undefined
       : Math.max(0, Math.min(100, Math.round(speech.localInput.progress)));
   const microphoneLabel = !recorder.supported
-    ? 'This browser cannot record audio'
+    ? t('This browser cannot record audio')
     : audioFailure
-      ? 'Audio needs attention'
+      ? t('Audio needs attention')
       : recorder.phase === 'recording'
-        ? 'Stop and preview recording'
+        ? t('Stop and preview recording')
         : recorder.phase === 'preview'
-          ? 'Record again'
+          ? t('Record again')
           : recorder.phase === 'requesting'
-            ? 'Waiting for microphone'
+            ? t('Waiting for microphone')
             : recorder.phase === 'finishing'
-              ? 'Preparing recording'
-              : 'Record an audio message';
+              ? t('Preparing recording')
+              : t('Record an audio message');
   const microphoneTitle =
     audioFailure ||
     (hasRecording
       ? microphoneLabel
       : canRecord && !hasRecording
-        ? 'Press and hold to record\nRight-click for microphone settings'
-        : `${microphoneLabel}\nRight-click for microphone settings`);
+        ? t('Press and hold to record\nRight-click for microphone settings')
+        : t('{label}\nRight-click for microphone settings', { label: microphoneLabel }));
   const sendLabel = sendingAudio
-    ? 'Sending audio'
+    ? t('Sending audio')
     : hasRecording
-      ? 'Send audio message'
-      : 'Send message';
+      ? t('Send audio message')
+      : t('Send message');
   const sendDisabled =
     !ready ||
     Boolean(lengthError) ||
@@ -1017,18 +1023,18 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         <div className="reply-context composer-reply">
           <CornerUpLeft size={16} />
           {replyPreviewPending ? (
-            <span role="status">Checking reply availability…</span>
+            <span role="status">{t('Checking reply availability…')}</span>
           ) : retryReplyPreview ? (
             <>
-              <span role="status">Couldn’t check this reply.</span>
+              <span role="status">{t('Couldn’t check this reply.')}</span>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={retryReplyPreview}
-                aria-label="Retry reply availability"
+                aria-label={t('Retry reply availability')}
               >
-                Try again
+                {t('Try again')}
               </Button>
             </>
           ) : (
@@ -1039,8 +1045,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             variant="ghost"
             size="icon"
             onClick={clearReply}
-            aria-label="Cancel reply"
-            title="Cancel reply"
+            aria-label={t('Cancel reply')}
+            title={t('Cancel reply')}
           >
             <X size={16} />
           </Button>
@@ -1099,22 +1105,22 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         {attachments.length > 0 && (
           <div
             className="pending-attachments composer-attachments"
-            aria-label="Message attachments"
+            aria-label={t('Message attachments')}
           >
             {attachments.map((item) => {
               const preview = images.some((image) => image.id === item.id);
               const uploading = item.state === 'uploading' || item.state === 'queued';
               const status =
                 item.state === 'checking'
-                  ? 'Checking…'
+                  ? t('Checking…')
                   : item.state === 'uploading'
-                    ? 'Uploading…'
+                    ? t('Uploading…')
                     : item.state === 'queued'
-                      ? 'Waiting…'
+                      ? t('Waiting…')
                       : item.state === 'failed'
                         ? item.artifact
-                          ? 'Check failed'
-                          : 'Upload failed'
+                          ? t('Check failed')
+                          : t('Upload failed')
                         : item.size < 1024
                           ? `${item.size} B`
                           : fileSize(item.size);
@@ -1123,12 +1129,17 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                   className={`composer-file${item.state === 'failed' ? ' is-failed' : ''}`}
                   key={item.id}
                 >
-                  <Tooltip content={`${item.name} · ${item.size.toLocaleString()} bytes`}>
+                  <Tooltip
+                    content={t('{name} · {size} bytes', {
+                      name: item.name,
+                      size: item.size.toLocaleString(),
+                    })}
+                  >
                     <button
                       type="button"
                       className="composer-file-open"
                       disabled={!preview}
-                      aria-label={preview ? `Open ${item.name}` : item.name}
+                      aria-label={preview ? t('Open {name}', { name: item.name }) : item.name}
                       aria-current={drawer.selectedId === item.id || undefined}
                       aria-describedby={`attachment-status-${item.id}`}
                       onClick={(event) =>
@@ -1159,19 +1170,23 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                         type="button"
                         className="composer-file-retry"
                         onClick={() => retryAttachment(item)}
-                        aria-label={`Retry ${item.artifact ? 'checking' : 'uploading'} ${item.name}`}
+                        aria-label={
+                          item.artifact
+                            ? t('Retry checking {name}', { name: item.name })
+                            : t('Retry uploading {name}', { name: item.name })
+                        }
                       >
                         <RotateCcw size={12} />
-                        Retry
+                        {t('Retry')}
                       </button>
                     </Tooltip>
                   )}
-                  <Tooltip content={`Remove ${item.name}`}>
+                  <Tooltip content={t('Remove {name}', { name: item.name })}>
                     <button
                       type="button"
                       className="composer-file-remove"
                       onClick={() => removeAttachment(item)}
-                      aria-label={`Remove ${item.name}`}
+                      aria-label={t('Remove {name}', { name: item.name })}
                     >
                       <X size={14} />
                     </button>
@@ -1180,7 +1195,11 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                     <Progress.Root
                       render={<span />}
                       className={`composer-file-progress${item.state === 'queued' ? ' is-queued' : ''}`}
-                      aria-label={`${item.state === 'queued' ? 'Waiting to upload' : 'Uploading'} ${item.name}`}
+                      aria-label={
+                        item.state === 'queued'
+                          ? t('Waiting to upload {name}', { name: item.name })
+                          : t('Uploading {name}', { name: item.name })
+                      }
                       value={null}
                     >
                       <span className="composer-file-progress-bar" />
@@ -1195,8 +1214,12 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         <EditorFormatting editor={editor} underlineShortcut={false} />
         <span className="sr-only" id="composer-keyboard-hint">
           {touch
-            ? `Return for a new line or list item. Use the send button${mac ? ', or Command plus Return,' : ''} to send.`
-            : 'Enter to send. Shift or Alt plus Enter for a new line or list item.'}
+            ? mac
+              ? t(
+                  'Return for a new line or list item. Use the send button, or Command plus Return, to send.',
+                )
+              : t('Return for a new line or list item. Use the send button to send.')
+            : t('Enter to send. Shift or Alt plus Enter for a new line or list item.')}
         </span>
         <div className="composer-tools">
           <div className="composer-left">
@@ -1220,7 +1243,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
               tabIndex={-1}
               multiple
               className="sr-only"
-              aria-label="Choose files"
+              aria-label={t('Choose files')}
               onChange={(event) => void upload(Array.from(event.target.files ?? []), 'picker')}
             />
           </div>
@@ -1230,8 +1253,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label="Attach files"
-                title="Attach files or paste an image"
+                aria-label={t('Attach files')}
+                title={t('Attach files or paste an image')}
                 shortcut={shortcutLabel('u', mac)}
                 aria-keyshortcuts={mac ? 'Meta+U' : 'Control+U'}
                 onClick={() => fileInput.current?.click()}
@@ -1319,7 +1342,11 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
               </Button>
               <span className="sr-only" role="status">
                 {preparingSpeech
-                  ? `Preparing audio messages${audioProgress === undefined ? '' : ` · ${audioProgress}%`}`
+                  ? audioProgress === undefined
+                    ? t('Preparing audio messages')
+                    : t('Preparing audio messages · {progress}%', {
+                        progress: audioProgress,
+                      })
                   : microphoneLabel}
               </span>
             </MicrophonePicker>
@@ -1330,8 +1357,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                   variant="ghost"
                   size="icon"
                   className="stop-button"
-                  aria-label="Stop all work"
-                  title="Stop all work"
+                  aria-label={t('Stop all work')}
+                  title={t('Stop all work')}
                   disabled={stopping}
                   onClick={onStop}
                 >
