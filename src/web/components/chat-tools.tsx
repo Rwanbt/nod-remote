@@ -16,6 +16,7 @@ import {
 import { botPath, focusMessage, type Bot } from '../lib/bots';
 import { newBot } from './bots';
 import { formatDateTime, useDateFormat } from '../lib/date-format';
+import { useT } from '../lib/i18n';
 import { useArtifactDrawer } from './artifact-context';
 import { ownedArtifactUrl, type ImagePreview } from './attachment-images';
 import { reuseFile } from './file-actions';
@@ -51,6 +52,7 @@ export function ChatTools({
   const desktop = desktopSettingsAvailable();
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   const dateFormat = useDateFormat();
+  const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<'find' | 'commands'>('find');
   const [opened, setOpened] = useState(false);
@@ -216,8 +218,8 @@ export function ChatTools({
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Search chat"
-          title="Search chat"
+          aria-label={t('Search chat')}
+          title={t('Search chat')}
           shortcut={desktop ? shortcutLabel('f', mac) : undefined}
           aria-keyshortcuts={desktop ? `${mac ? 'Meta' : 'Control'}+F` : undefined}
           onClick={() => open('find')}

@@ -4,6 +4,7 @@ import { Bug, X } from './icons';
 import { BrandMark } from './brand';
 import { Button, PopoverPositioner } from './ui';
 import { useUnmountOnClose } from './unmount-on-close';
+import { useT } from '../lib/i18n';
 
 export function FeedbackLauncher({
   onFeedback,
@@ -12,6 +13,7 @@ export function FeedbackLauncher({
   onFeedback(): void;
   onDismissDiscovery?(): void;
 }) {
+  const t = useT();
   const launcher = useRef<HTMLButtonElement>(null);
   const hint = useRef<HTMLDivElement>(null);
   const title = useId();
@@ -28,8 +30,8 @@ export function FeedbackLauncher({
         variant="ghost"
         size="icon"
         className="chat-report-button"
-        aria-label="Report bug"
-        title="Report bug"
+        aria-label={t('Report bug')}
+        title={t('Report bug')}
         aria-describedby={shown ? description : undefined}
         data-discovery={shown || undefined}
         onClick={onFeedback}

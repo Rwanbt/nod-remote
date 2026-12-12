@@ -135,7 +135,7 @@ export function BotChat({
   const chatStreams = useMemo(() => streamsForChat(streams, bot.id), [streams, bot.id]);
   return (
     <div className="bot-chat-route chat-surface">
-      <ChatTop bot={bot} toolsRef={setTools} />
+      <ChatTop bot={bot} toolsRef={setTools} active={visible} />
       {!page && failure && (
         <div className="initial-loading">
           <Notice>{failure}</Notice>

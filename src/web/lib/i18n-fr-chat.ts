@@ -22,6 +22,7 @@ export const frenchChat: Record<string, string> = {
   'Card security code': 'Code de sécurité de la carte',
   'Change avatar': 'Changer d’avatar',
   Chat: 'Discussion',
+  'Chat actions': 'Actions de la discussion',
   'Chat restarted. Send your request again.':
     'Discussion redémarrée. Envoyez à nouveau votre demande.',
   'Chat with Nod': 'Discuter avec Nod',
@@ -132,6 +133,9 @@ export const frenchChat: Record<string, string> = {
   'Reply to selection': 'Répondre à la sélection',
   'Replying to {name}': 'En réponse à {name}',
   'Request sent': 'Demande envoyée',
+  'Reset chat': 'Réinitialiser la discussion',
+  'Reset chat?': 'Réinitialiser la discussion ?',
+  'Resetting…': 'Réinitialisation…',
   'Restart chat': 'Redémarrer la discussion',
   'Restarting…': 'Redémarrage…',
   Retry: 'Réessayer',
@@ -143,9 +147,12 @@ export const frenchChat: Record<string, string> = {
   'Return for a new line or list item. Use the send button, or Command plus Return, to send.':
     'La touche Retour insère une nouvelle ligne ou un élément de liste. Pour envoyer, utilisez le bouton d’envoi ou Command + Retour.',
   'Return to previous position': 'Revenir à la position précédente',
+  'Running work stops. Past tasks, files, connected accounts, schedules and settings stay. Dev mode only.':
+    'Le travail en cours s’arrête. Les tâches passées, fichiers, comptes connectés, planifications et réglages sont conservés. Mode développement uniquement.',
   Save: 'Enregistrer',
   'Saved {name}': '{name} enregistré',
   'Saving…': 'Enregistrement…',
+  'Search chat': 'Rechercher dans la discussion',
   'Security code sent securely.': 'Code de sécurité envoyé de façon sécurisée.',
   'See schedule': 'Voir la planification',
   'See schedules': 'Voir les planifications',
@@ -168,6 +175,8 @@ export const frenchChat: Record<string, string> = {
   'Settings > Models': 'Paramètres > Modèles',
   'Show trace': 'Afficher la trace',
   'Skip this step': 'Ignorer cette étape',
+  'Starts an empty chat and forgets every memory note and learned skill.':
+    'Commence une discussion vide et oublie toutes les notes de mémoire et compétences apprises.',
   'Stop all work': 'Arrêter tout le travail',
   'Stop and preview recording': 'Arrêter et écouter l’enregistrement',
   'Stop the task': 'Arrêter la tâche',

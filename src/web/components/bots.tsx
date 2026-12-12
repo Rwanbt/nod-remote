@@ -20,7 +20,7 @@ import { api, errorMessage } from '../lib/api';
 import { botActivity, botLine, botPath, type Bot } from '../lib/bots';
 import { clayRoles, useClayAvailable } from '../lib/clay-avatar';
 import { useDateFormat } from '../lib/date-format';
-import { ChevronRight, LoaderCircle, Pencil, Plus, Settings, X } from './icons';
+import { ChevronRight, Ellipsis, LoaderCircle, Pencil, Plus, Settings, X } from './icons';
 import { Tooltip } from './tooltip';
 import { NodModelName, BotModel } from './model-choices';
 import { NodAvatar, BotAvatar } from './bot-avatar';
@@ -503,6 +503,7 @@ export function BotNav({
         <Button variant="ghost" size="icon" aria-label={t('New nod')} onClick={newBot}>
           <Plus size={16} aria-hidden="true" />
         </Button>
+        <span className="bot-chat-menu-slot" id="nod-chat-actions" />
       </div>
       <Tooltip
         content={rail ? 'Nod' : undefined}
@@ -682,58 +683,111 @@ export function BotNav({
 
 export function ChatTop({
   bot,
+  active = true,
   toolsRef,
 }: {
   bot?: Bot;
+  active?: boolean;
   toolsRef?(element: HTMLDivElement | null): void;
 }) {
   const panel = useContext(PanelContext);
   const t = useT();
   const summary = bot ? bot.job || t('No job yet') : t('Your main assistant');
+  const [open, setOpen] = useState(false);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const header = useRef<HTMLElement>(null);
+  useEffect(() => {
+    setSlot(document.getElementById('nod-chat-actions'));
+  }, []);
+  useEffect(() => {
+    if (!active) setOpen(false);
+  }, [active]);
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event: globalThis.PointerEvent) => {
+      const target = event.target as Element | null;
+      if (!target) return;
+      if (header.current?.contains(target) || slot?.contains(target)) return;
+      if (target.closest('.dialog-portal')) return;
+      setOpen(false);
+    };
+    const key = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape' || document.querySelector('.dialog-portal')) return;
+      setOpen(false);
+    };
+    document.addEventListener('pointerdown', dismiss, true);
+    document.addEventListener('keydown', key, true);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss, true);
+      document.removeEventListener('keydown', key, true);
+    };
+  }, [open, slot]);
   return (
-    <header className="chat-top">
-      <h1 className="chat-pill-wrap">
-        <button
-          type="button"
-          className="chat-pill"
-          aria-expanded={panel.shown}
-          aria-controls="bot-panel"
-          title={summary}
-          onClick={panel.toggle}
-        >
-          {bot ? (
-            <BotAvatar
-              name={bot.name}
-              avatar={bot.avatar}
-              status={bot.status}
-              size="sm"
-              paused={bot.status === 'idle'}
-            />
-          ) : (
-            <NodAvatar size="sm" paused={!panel.running && !panel.needs} />
-          )}
-          <span className="chat-pill-name">{bot?.name ?? 'Nod'}</span>
-          {(panel.needs > 0 || panel.running > 0) && (
-            <span className="chat-pill-work" data-needs={panel.needs > 0 || undefined}>
-              {panel.needs > 0 ? (
-                <>
-                  <span className="chat-pill-dot" aria-hidden="true" />
-                  {panel.needs === 1
-                    ? t('Needs you')
-                    : t('{count} need you', { count: panel.needs })}
-                </>
-              ) : (
-                <>
-                  <LoaderCircle size={12} className="spin" aria-hidden="true" />
-                  {t('{count} running', { count: panel.running })}
-                </>
-              )}
-            </span>
-          )}
-        </button>
-      </h1>
-      <div className="chat-top-tools" ref={toolsRef} />
-    </header>
+    <>
+      {active &&
+        slot &&
+        createPortal(
+          <Button
+            variant="ghost"
+            size="icon"
+            className="bot-chat-menu"
+            aria-label={t('Chat actions')}
+            aria-expanded={open}
+            aria-controls="chat-top"
+            data-needs={panel.needs > 0 || undefined}
+            onClick={() => setOpen((value) => !value)}
+          >
+            <Ellipsis size={16} aria-hidden="true" />
+          </Button>,
+          slot,
+        )}
+      <header className="chat-top" id="chat-top" ref={header} data-open={open || undefined}>
+        <h1 className="chat-pill-wrap">
+          <button
+            type="button"
+            className="chat-pill"
+            aria-expanded={panel.shown}
+            aria-controls="bot-panel"
+            title={summary}
+            onClick={() => {
+              panel.toggle();
+              setOpen(false);
+            }}
+          >
+            {bot ? (
+              <BotAvatar
+                name={bot.name}
+                avatar={bot.avatar}
+                status={bot.status}
+                size="sm"
+                paused={bot.status === 'idle'}
+              />
+            ) : (
+              <NodAvatar size="sm" paused={!panel.running && !panel.needs} />
+            )}
+            <span className="chat-pill-name">{bot?.name ?? 'Nod'}</span>
+            {(panel.needs > 0 || panel.running > 0) && (
+              <span className="chat-pill-work" data-needs={panel.needs > 0 || undefined}>
+                {panel.needs > 0 ? (
+                  <>
+                    <span className="chat-pill-dot" aria-hidden="true" />
+                    {panel.needs === 1
+                      ? t('Needs you')
+                      : t('{count} need you', { count: panel.needs })}
+                  </>
+                ) : (
+                  <>
+                    <LoaderCircle size={12} className="spin" aria-hidden="true" />
+                    {t('{count} running', { count: panel.running })}
+                  </>
+                )}
+              </span>
+            )}
+          </button>
+        </h1>
+        <div className="chat-top-tools" ref={toolsRef} />
+      </header>
+    </>
   );
 }
 

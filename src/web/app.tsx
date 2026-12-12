@@ -342,7 +342,7 @@ function Workspace({
                 {inSettings && <SettingsNav path={path} account={account} onNavigate={navigate} />}
                 {!inSettings && <PageHeader path={path} />}
                 <div className="chat-route chat-surface" hidden={path !== '/'}>
-                  {state && <ChatTop toolsRef={setMainTools} />}
+                  {state && <ChatTop toolsRef={setMainTools} active={path === '/'} />}
                   {state ? (
                     <Chat
                       turnTraces={session.capabilities.turnTraces === true}
