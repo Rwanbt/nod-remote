@@ -32,7 +32,7 @@ export const accessCookie = (port: number) => `nod-access-${port}`;
 export function registerLocalAccess(
   app: FastifyInstance,
   port: number,
-  access: { key: string; desktop?: boolean; origin?: string; bearer?: boolean },
+  access: { key: string; desktop?: boolean; origin?: string; bearer?: boolean; cookie?: string },
 ) {
   const desktop = access.desktop === true;
   const origin = access.origin ? new URL(access.origin) : undefined;
@@ -56,21 +56,27 @@ export function registerLocalAccess(
             ),
   );
   const expected = Buffer.from(access.key);
+  const expectedCookie = access.cookie ? Buffer.from(access.cookie) : undefined;
   const cookie = accessCookie(port);
-  const matches = (value: unknown) => {
+  const same = (value: unknown, key: Buffer) => {
     const actual = typeof value === 'string' ? Buffer.from(value) : undefined;
-    return !!actual && actual.length === expected.length && timingSafeEqual(actual, expected);
+    return !!actual && actual.length === key.length && timingSafeEqual(actual, key);
   };
+  const cookieValue = (request: FastifyRequest) =>
+    request.headers.cookie
+      ?.split(';')
+      .map((part) => part.trim())
+      .find((part) => part.startsWith(`${cookie}=`))
+      ?.slice(cookie.length + 1);
   const presented = (request: FastifyRequest) =>
+    access.bearer && request.headers.authorization !== undefined
+      ? /^Bearer ([^\s]+)$/i.exec(request.headers.authorization)?.[1]
+      : cookieValue(request);
+  const authorized = (request: FastifyRequest) =>
     desktop
-      ? request.headers['x-nod-desktop-token']
-      : access.bearer && request.headers.authorization !== undefined
-        ? /^Bearer ([^\s]+)$/i.exec(request.headers.authorization)?.[1]
-        : request.headers.cookie
-            ?.split(';')
-            .map((part) => part.trim())
-            .find((part) => part.startsWith(`${cookie}=`))
-            ?.slice(cookie.length + 1);
+      ? same(request.headers['x-nod-desktop-token'], expected) ||
+        (expectedCookie !== undefined && same(cookieValue(request), expectedCookie))
+      : same(presented(request), expected);
   const pages = new Set([
     '/',
     '/tasks',
@@ -151,7 +157,7 @@ export function registerLocalAccess(
       (path === '/api' ||
         path.startsWith('/api/') ||
         request.routeOptions.url?.startsWith('/api/')) &&
-      !matches(presented(request))
+      !authorized(request)
     )
       return reply.code(401).send({
         error: desktop
@@ -175,7 +181,7 @@ export function registerLocalAccess(
   });
   if (!desktop)
     app.post('/api/access', { bodyLimit: 4096 }, async (request, reply) => {
-      if (!matches((request.body as { key?: unknown } | undefined)?.key))
+      if (!same((request.body as { key?: unknown } | undefined)?.key, expected))
         return reply.code(401).send({ error: 'This link is no longer valid.' });
       return reply
         .header(

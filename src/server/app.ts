@@ -454,7 +454,7 @@ export async function createApp(dependencies: AppDependencies = {}) {
     app,
     port,
     desktopAccess
-      ? { key: desktopAccess.token, desktop: true }
+      ? { key: desktopAccess.token, desktop: true, cookie: await accessKey(dataRoot) }
       : {
           key: authToken ?? (await accessKey(dataRoot)),
           origin: accessOrigin,
