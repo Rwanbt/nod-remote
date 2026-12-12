@@ -74,6 +74,27 @@ body {
   -webkit-app-region: drag;
   user-select: none;
 }
+.desktop-menu {
+  position: absolute;
+  top: 8px;
+  right: calc(var(--window-controls-width, 0px) + 10px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted-foreground);
+  -webkit-app-region: no-drag;
+  cursor: pointer;
+}
+.desktop-menu:hover {
+  color: var(--foreground);
+  background: var(--surface-inset);
+}
 :root[data-desktop='true'] .app-shell {
   height: 100dvh;
   margin-top: calc(-1 * var(--desktop-titlebar-height));

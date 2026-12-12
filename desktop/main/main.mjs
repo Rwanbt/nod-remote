@@ -250,6 +250,7 @@ function deferAppOpening() {
 let setupWindow;
 let setupWindowLoaded;
 let engineWindow;
+let mobilePanelWindow;
 let engineFocusRequested = false;
 let resumeWindow;
 let resumePort;
@@ -915,7 +916,7 @@ async function readDesktopSettings() {
 }
 
 function windowsTitleBar(dark) {
-  return process.platform === 'win32'
+  return ['win32', 'linux'].includes(process.platform)
     ? {
         titleBarStyle: 'hidden',
         titleBarOverlay: {
@@ -1355,6 +1356,37 @@ async function openExternal(value) {
   await shell.openExternal(url.href);
 }
 
+function showMobilePanel() {
+  if (mobilePanelWindow && !mobilePanelWindow.isDestroyed()) {
+    mobilePanelWindow.show();
+    mobilePanelWindow.focus();
+    return;
+  }
+  const window = new BrowserWindow({
+    width: 940,
+    height: 800,
+    minWidth: 720,
+    minHeight: 560,
+    title: 'Accès mobile',
+    autoHideMenuBar: true,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#191919' : '#fafafa',
+    ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' } : {}),
+    ...(engineWindow && !engineWindow.isDestroyed() ? { parent: engineWindow } : {}),
+    webPreferences: rendererSecurity,
+  });
+  mobilePanelWindow = window;
+  window.on('closed', () => {
+    if (mobilePanelWindow === window) mobilePanelWindow = undefined;
+  });
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.webContents.on('will-navigate', (event, url) => {
+    if (url.startsWith('http://127.0.0.1:4311/')) return;
+    event.preventDefault();
+    void openExternal(url).catch(() => {});
+  });
+  void window.loadURL('http://127.0.0.1:4311/_nod/panel');
+}
+
 function protectWindow(window, origin) {
   if (origin) trackZoomFactor(window);
   window.on('close', () => window.once('closed', () => setTimeout(appClosed, 0)));
@@ -1466,6 +1498,7 @@ function showSettings(section = 'general', loading = false) {
     title: 'Nod',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#191919' : '#fafafa',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+    autoHideMenuBar: true,
     ...(process.platform === 'darwin' ? { trafficLightPosition: { x: 20, y: 17 } } : {}),
     ...windowsTitleBar(nativeTheme.shouldUseDarkColors),
     webPreferences: {
@@ -1474,7 +1507,7 @@ function showSettings(section = 'general', loading = false) {
       partition: 'nod-settings',
     },
   });
-  if (process.platform === 'win32') overlayWindows.add(setupWindow);
+  if (['win32', 'linux'].includes(process.platform)) overlayWindows.add(setupWindow);
   const window = setupWindow;
   let presented;
   const ready = new Promise((resolve) => {
@@ -1607,6 +1640,7 @@ function showEngine({ focus = true } = {}) {
     title: 'Nod',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#191919' : '#fafafa',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+    autoHideMenuBar: true,
     ...(process.platform === 'darwin' ? { trafficLightPosition: { x: 20, y: 17 } } : {}),
     ...windowsTitleBar(nativeTheme.shouldUseDarkColors),
     webPreferences: {
@@ -1617,7 +1651,7 @@ function showEngine({ focus = true } = {}) {
     },
   });
   engineWindows.add(engineWindow);
-  if (process.platform === 'win32') overlayWindows.add(engineWindow);
+  if (['win32', 'linux'].includes(process.platform)) overlayWindows.add(engineWindow);
   protectWindow(engineWindow, engineOrigin);
   const window = engineWindow;
   window.webContents.on('render-process-gone', (_event, details) => {
@@ -4212,6 +4246,14 @@ else {
         headers: authenticationHeaders,
         window: () => engineWindow,
         icon: join(desktopRoot, 'assets/nod-macos.png'),
+      });
+      ipcMain.handle('nod:mobile-panel', () => {
+        showMobilePanel();
+      });
+      ipcMain.handle('nod:app-menu', (event) => {
+        const window = BrowserWindow.fromWebContents(event.sender);
+        if (!window) throw new Error('This action is unavailable.');
+        Menu.getApplicationMenu()?.popup({ window });
       });
       ipcMain.handle('nod:renderer-ready', (event) => {
         const window = isSetup(event)

@@ -127,6 +127,8 @@ type DesktopWindow = Window & {
     getZoomFactor?(): Promise<number>;
     setZoomFactor?(factor: number): Promise<number>;
     removeAllData(): Promise<void>;
+    showAppMenu?(): Promise<void>;
+    openMobilePanel?(): Promise<void>;
     onOpenSettings(listener: (section: DesktopSettingsSection) => void): () => void;
     onNavigate?(listener: (path: string) => void): () => void;
     openExternal(url: string): Promise<void>;
@@ -220,6 +222,17 @@ export function completeDesktopPreferences() {
 
 export function desktopSettingsAvailable() {
   return typeof (window as DesktopWindow).nodDesktop?.getSettings === 'function';
+}
+
+export function showDesktopAppMenu() {
+  return (window as DesktopWindow).nodDesktop?.showAppMenu?.();
+}
+
+export function openMobileAccessPanel(panelUrl: string) {
+  const bridge = (window as DesktopWindow).nodDesktop;
+  if (typeof bridge?.openMobilePanel === 'function') return bridge.openMobilePanel();
+  window.open(panelUrl, '_blank', 'noopener');
+  return Promise.resolve();
 }
 
 export function desktopZoomAvailable() {

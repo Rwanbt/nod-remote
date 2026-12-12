@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { ArrowLeft } from './components/icons';
+import { ArrowLeft, Ellipsis } from './components/icons';
 import { Chat } from './pages/chat';
 import { BotChat } from './pages/bot-chat';
 import { ChatTop, BotNav, PanelProvider, NewBotDialog, Toasts, newBot } from './components/bots';
@@ -89,6 +89,7 @@ import {
   subscribeDesktopNavigation,
   subscribeDesktopStatus,
   desktopStatus,
+  showDesktopAppMenu,
 } from './lib/desktop';
 
 function replayingOnboarding(path: string) {
@@ -997,7 +998,19 @@ export function App({ sessionState }: { sessionState: ReturnType<typeof useSessi
   }, [sessionReady]);
   return (
     <>
-      {desktopSettingsAvailable() && <div className="desktop-titlebar" aria-hidden="true" />}
+      {desktopSettingsAvailable() && (
+        <div className="desktop-titlebar">
+          <button
+            type="button"
+            className="desktop-menu"
+            aria-label="Menu"
+            title="Menu"
+            onClick={() => void showDesktopAppMenu()}
+          >
+            <Ellipsis size={16} aria-hidden="true" />
+          </button>
+        </div>
+      )}
       {updating ? (
         <SetupProgress
           title={translate('Updating Nod…')}
