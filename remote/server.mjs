@@ -1,7 +1,7 @@
 import http from 'node:http';
 import net from 'node:net';
 import { readFile } from 'node:fs/promises';
-import { resolve, sep } from 'node:path';
+import { resolve } from 'node:path';
 import QRCode from 'qrcode';
 import { resolvePaths } from './lib/paths.mjs';
 import { DeviceStore, PairingService } from './lib/store.mjs';
@@ -12,6 +12,7 @@ import { pairPage } from './lib/pair-page.mjs';
 import { panelPage } from './lib/panel-page.mjs';
 import {
   deviceLabel,
+  iconFile,
   isLoopbackAddress,
   isLoopbackHost,
   parseCookies,
@@ -232,11 +233,11 @@ async function handleStatic(request, response, path) {
     return true;
   }
   if (path.startsWith('/_nod/icons/')) {
-    const name = path.slice('/_nod/icons/'.length);
-    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*\.png$/.test(name)) return false;
-    const root = resolve(paths.root, 'remote', 'assets');
-    const file = resolve(root, name);
-    if (!file.startsWith(`${root}${sep}`)) return false;
+    const file = iconFile(
+      resolve(paths.root, 'remote', 'assets'),
+      path.slice('/_nod/icons/'.length),
+    );
+    if (!file) return false;
     const payload = await readFile(file).catch(() => undefined);
     if (!payload) return false;
     response.writeHead(200, {

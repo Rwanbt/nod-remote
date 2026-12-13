@@ -1,4 +1,5 @@
 import { isIP } from 'node:net';
+import { resolve, sep } from 'node:path';
 
 export function isLoopbackAddress(address) {
   if (!address) return false;
@@ -121,4 +122,13 @@ export function deviceLabel(userAgent) {
 
 export function isAddress(value) {
   return value === 'localhost' || isIP(value) !== 0;
+}
+
+export function iconFile(root, name) {
+  if (typeof name !== 'string' || !name) return undefined;
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*\.png$/.test(name)) return undefined;
+  const base = resolve(root);
+  const file = resolve(base, name);
+  if (!file.startsWith(`${base}${sep}`)) return undefined;
+  return file;
 }
