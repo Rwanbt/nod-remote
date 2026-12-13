@@ -23,6 +23,21 @@ export class RuntimeOutputLimitError extends Error {
   }
 }
 
+const runtimeKeys = new Set([
+  'PATH',
+  'TMPDIR',
+  'TEMP',
+  'TMP',
+  'LANG',
+  'DOCKER_HOST',
+  'DOCKER_CONFIG',
+  'DOCKER_CONTEXT',
+  'NOD_WSL_DISTRIBUTION',
+  'SYSTEMROOT',
+  'USERPROFILE',
+  'LOCALAPPDATA',
+]);
+
 function mergePath(runtime: Record<string, string>): Record<string, string> {
   const path = runtime.PATH;
   if (typeof path !== 'string') return runtime;
@@ -44,7 +59,8 @@ function runtimeEnvironment(): NodeJS.ProcessEnv {
     return mergePath(
       Object.fromEntries(
         Object.entries(value).filter(
-          (entry): entry is [string, string] => typeof entry[1] === 'string',
+          (entry): entry is [string, string] =>
+            typeof entry[1] === 'string' && runtimeKeys.has(entry[0]),
         ),
       ),
     );

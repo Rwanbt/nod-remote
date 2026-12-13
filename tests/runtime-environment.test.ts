@@ -59,6 +59,20 @@ describe('runtime environment', () => {
     assert.equal(serviceEnvironment().DOCKER_HOST, undefined);
   });
 
+  test('drops variables the runtime does not own', async () => {
+    const socket = join(root, 'docker.sock');
+    await writeFile(socket, '');
+    await writeRuntime({
+      DOCKER_HOST: `unix://${socket}`,
+      LD_PRELOAD: '/tmp/injected.so',
+      NODE_OPTIONS: '--require /tmp/injected.cjs',
+    });
+    const environment = serviceEnvironment();
+    assert.equal(environment.DOCKER_HOST, `unix://${socket}`);
+    assert.equal(environment.LD_PRELOAD, process.env.LD_PRELOAD);
+    assert.equal(environment.NODE_OPTIONS, process.env.NODE_OPTIONS);
+  });
+
   test('ignores a runtime without a Docker host', async () => {
     await writeRuntime({ PATH: join(root, 'runtime-bin') });
     assert.equal(serviceEnvironment().DOCKER_HOST, undefined);
