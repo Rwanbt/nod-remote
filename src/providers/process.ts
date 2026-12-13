@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 
 export interface ProcessOptions {
   cwd?: string;
@@ -23,6 +23,13 @@ export class RuntimeOutputLimitError extends Error {
   }
 }
 
+function mergePath(runtime: Record<string, string>): Record<string, string> {
+  const path = runtime.PATH;
+  if (typeof path !== 'string') return runtime;
+  const entries = [...path.split(delimiter), ...(process.env.PATH ?? '').split(delimiter)];
+  return { ...runtime, PATH: [...new Set(entries.filter(Boolean))].join(delimiter) };
+}
+
 function runtimeEnvironment(): NodeJS.ProcessEnv {
   const dataRoot = process.env.NOD_DATA_ROOT;
   if (!dataRoot) return {};
@@ -34,9 +41,11 @@ function runtimeEnvironment(): NodeJS.ProcessEnv {
     if (typeof value.DOCKER_HOST !== 'string') return {};
     if (value.DOCKER_HOST.startsWith('unix://') && !existsSync(value.DOCKER_HOST.slice(7)))
       return {};
-    return Object.fromEntries(
-      Object.entries(value).filter(
-        (entry): entry is [string, string] => typeof entry[1] === 'string',
+    return mergePath(
+      Object.fromEntries(
+        Object.entries(value).filter(
+          (entry): entry is [string, string] => typeof entry[1] === 'string',
+        ),
       ),
     );
   } catch {
