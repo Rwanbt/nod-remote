@@ -80,7 +80,8 @@ function Desktop() {
                     </button>
                   </div>
                   <p className="ra-note">
-                    Tunnel public : seuls les appareils appairés peuvent ouvrir Nod.
+                    Tunnel sortant chiffré : aucun port ouvert. Seuls les appareils appairés
+                    entrent, et un code expire en 5 minutes.
                   </p>
                 </div>
                 <div className="ra-pane">

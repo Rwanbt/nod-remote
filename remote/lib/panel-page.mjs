@@ -76,7 +76,7 @@ button:disabled{opacity:.5;cursor:default}
         <button class="ghost" id="reconnect">Reconnecter</button>
       </div>
       <div class="error-text hidden" id="tunnel-error"></div>
-      <div class="note">Le tunnel est public : seuls les appareils appairés peuvent ouvrir Nod. Désactivez-le en arrêtant <b>nod-remote</b>.</div>
+      <div class="note">Tunnel sortant chiffré : aucun port n’est ouvert sur votre réseau. Seuls les appareils appairés entrent, un code d’appairage expire en 5 minutes, et quitter Nod ferme le tunnel.</div>
     </section>
 
     <section class="card">

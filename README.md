@@ -84,7 +84,7 @@
 </table>
 
 - **Pair in ten seconds.** Open **Settings → Mobile access**, generate a code, scan the QR with the phone, and type the six-digit PIN it shows. Paired phones are listed, and you can remove one at any time.
-- **No port forwarding, no account.** The desktop opens a public tunnel, and only paired devices can get through it. A **Reconnect** button brings the tunnel back when your network changes.
+- **Reachable, never open.** Nod connects out through an encrypted tunnel, so no port is opened on your network and your files stay on your machine. An unpaired visitor only ever sees the pairing screen: every other request is refused without the device token pairing issued. A code lives five minutes, its six-digit PIN is compared in constant time with five attempts before it locks, and you can revoke any phone from the panel. Quitting Nod closes the tunnel.
 - **Replies on the lock screen.** When Nod finishes a reply, the phone shows a native Android notification; tapping it opens that conversation.
 - **Talk instead of typing.** The composer takes dictation and voice messages, with the microphone permission granted from the app itself.
 - **Inline, not a second window.** The panel is a section of Settings that opens in place, with the same design language as the rest of the app, on a phone or on a narrow window.

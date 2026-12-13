@@ -84,7 +84,7 @@
 </table>
 
 - **Appairer en dix secondes.** Ouvrez **Paramètres → Accès mobile**, générez un code, scannez le QR avec le téléphone, puis saisissez le code PIN à six chiffres affiché. Les téléphones appairés sont listés et vous pouvez en retirer un à tout moment.
-- **Ni redirection de port, ni compte.** Le poste ouvre un tunnel public, et seuls les appareils appairés y passent. Un bouton **Reconnecter** rétablit le tunnel quand votre réseau change.
+- **Joignable, jamais ouvert.** Nod établit une connexion sortante chiffrée : aucun port n’est ouvert sur votre réseau et vos fichiers restent sur votre machine. Un visiteur non appairé ne voit que l’écran d’appairage ; toute autre requête est refusée sans le jeton d’appareil délivré à l’appairage. Un code dure cinq minutes, son PIN à six chiffres est comparé en temps constant avec cinq essais avant blocage, et chaque téléphone se révoque depuis le panneau. Quitter Nod ferme le tunnel.
 - **Les réponses sur l’écran verrouillé.** Quand Nod termine une réponse, le téléphone affiche une notification Android native ; un appui ouvre cette conversation.
 - **Parler plutôt que taper.** Le composeur accepte la dictée et les messages vocaux, avec l’autorisation du micro accordée depuis l’application elle-même.
 - **Intégré, pas une seconde fenêtre.** Le panneau est une section des Paramètres qui s’ouvre sur place, avec la même charte que le reste de l’application, sur téléphone comme sur fenêtre étroite.
