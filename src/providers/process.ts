@@ -1,4 +1,6 @@
 import { spawn } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 export interface ProcessOptions {
   cwd?: string;
@@ -21,23 +23,47 @@ export class RuntimeOutputLimitError extends Error {
   }
 }
 
+function runtimeEnvironment(): NodeJS.ProcessEnv {
+  const dataRoot = process.env.NOD_DATA_ROOT;
+  if (!dataRoot) return {};
+  try {
+    const value = JSON.parse(readFileSync(join(dataRoot, 'runtime-docker.json'), 'utf8')) as Record<
+      string,
+      unknown
+    >;
+    if (typeof value.DOCKER_HOST !== 'string') return {};
+    if (value.DOCKER_HOST.startsWith('unix://') && !existsSync(value.DOCKER_HOST.slice(7)))
+      return {};
+    return Object.fromEntries(
+      Object.entries(value).filter(
+        (entry): entry is [string, string] => typeof entry[1] === 'string',
+      ),
+    );
+  } catch {
+    return {};
+  }
+}
+
 export function serviceEnvironment(): NodeJS.ProcessEnv {
-  return Object.fromEntries(
-    [
-      'PATH',
-      'TMPDIR',
-      'LANG',
-      'DOCKER_HOST',
-      'DOCKER_CONTEXT',
-      'DOCKER_CONFIG',
-      'SYSTEMROOT',
-      'USERPROFILE',
-      'LOCALAPPDATA',
-      'TEMP',
-      'TMP',
-      'NOD_WSL_DISTRIBUTION',
-    ].flatMap((key) => (process.env[key] ? [[key, process.env[key]]] : [])),
-  );
+  return {
+    ...Object.fromEntries(
+      [
+        'PATH',
+        'TMPDIR',
+        'LANG',
+        'DOCKER_HOST',
+        'DOCKER_CONTEXT',
+        'DOCKER_CONFIG',
+        'SYSTEMROOT',
+        'USERPROFILE',
+        'LOCALAPPDATA',
+        'TEMP',
+        'TMP',
+        'NOD_WSL_DISTRIBUTION',
+      ].flatMap((key) => (process.env[key] ? [[key, process.env[key]]] : [])),
+    ),
+    ...runtimeEnvironment(),
+  };
 }
 
 export function runProcess(

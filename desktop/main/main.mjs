@@ -464,6 +464,7 @@ const lifecycle = createDesktopLifecycle({
   startEngine,
   stopEngine,
   stopRuntime: async () => {
+    await rm(join(profileRoot, 'runtime-docker.json'), { force: true }).catch(() => {});
     const { stopRuntime } = await import(
       pathToFileURL(join(engineRoot, 'desktop', 'runtime', 'index.mjs')).href
     );
@@ -514,6 +515,13 @@ const lifecycle = createDesktopLifecycle({
           },
         }
       : { environment: value.environment };
+    void (
+      value.environment
+        ? writeFile(join(profileRoot, 'runtime-docker.json'), JSON.stringify(value.environment), {
+            mode: 0o600,
+          })
+        : rm(join(profileRoot, 'runtime-docker.json'), { force: true })
+    ).catch(() => {});
     runtimeFailureFacts = value.error ? startupErrorFacts(value.error) : undefined;
     sendComputerState();
     captureWslFailure();
