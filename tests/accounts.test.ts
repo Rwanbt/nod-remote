@@ -4617,7 +4617,8 @@ describe('model connections', { skip: !process.env.TEST_DATABASE_URL }, () => {
         state,
         result,
         complete(callback) {
-          assert.equal(callback.searchParams.get('state'), state);
+          const url = typeof callback === 'string' ? new URL(callback) : callback;
+          assert.equal(url.searchParams.get('state'), state);
           void exchange().then(resolve, reject);
         },
       };

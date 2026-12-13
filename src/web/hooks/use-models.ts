@@ -283,6 +283,13 @@ export function useModelSignIn(
   }
   async function complete(url: string) {
     const provider = signIn?.provider;
+    if (provider === 'anthropic' && signIn) {
+      await models.change('/api/models/oauth/complete', 'POST', {
+        attempt: signIn.attempt,
+        code: url,
+      });
+      return true;
+    }
     const saved = await models.change('/api/models/oauth/complete', 'POST', { url });
     if (saved) {
       finish();

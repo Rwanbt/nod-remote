@@ -107,7 +107,7 @@ export interface ModelBackend {
     url?: string;
     state: string;
     result: Promise<ModelCredential>;
-    complete?(callback: URL): void;
+    complete?(value: URL | string): void;
   }>;
   catalog(
     provider: ModelProvider,

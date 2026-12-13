@@ -15509,7 +15509,7 @@ if (args[0] === 'auth' && args[1] === 'status') {
   process.exit(0);
 }
 if (args[0] === 'auth' && args[1] === 'login') {
-  console.log('Opening browser: https://claude.ai/oauth/authorize?fixture=1');
+  console.log('Opening browser to sign in: https://claude.com/cai/oauth/authorize?code=true&state=fixture');
   if (process.env.FAKE_CLAUDE_MARKER) fs.writeFileSync(process.env.FAKE_CLAUDE_MARKER, '1');
   process.exit(0);
 }
@@ -15859,7 +15859,8 @@ test(
     process.env.FAKE_CLAUDE_STATUS = '{"loggedIn":false}';
     process.env.FAKE_CLAUDE_MARKER = join(directory, 'login-marker');
     const login = await claudeSignIn({ signal: controller.signal });
-    assert.equal('url' in login, false);
+    assert.match(login.url ?? '', /^https:\/\/claude\.com\/cai\/oauth\/authorize\?/u);
+    assert.equal(typeof login.complete, 'function');
     const signedIn = await login.result;
     assert.equal(signedIn.type === 'claude_cli' && signedIn.email, 'fixture@example.com');
     delete process.env.FAKE_CLAUDE_MARKER;
@@ -15882,6 +15883,70 @@ test(
     );
     process.env.NOD_CLAUDE_PATH = join(directory, 'missing');
     await assert.rejects(claudeSignIn({ signal: controller.signal }), /could not find Claude Code/);
+  },
+);
+
+test(
+  'Claude plan sign-in hands the pasted authorization code to the Claude Code login',
+  { skip: process.platform === 'win32' ? 'fake CLI uses a POSIX shebang' : false },
+  async (t) => {
+    const directory = await mkdtemp(join(tmpdir(), 'nod-claude-code-'));
+    const command = join(directory, 'claude');
+    const received = join(directory, 'received.txt');
+    const previousCode = process.env.FAKE_CODE_FILE;
+    const previousMarker = process.env.FAKE_CODE_MARKER;
+    const previousPath = process.env.NOD_CLAUDE_PATH;
+    process.env.FAKE_CODE_FILE = received;
+    process.env.FAKE_CODE_MARKER = join(directory, 'signed-in');
+    process.env.NOD_CLAUDE_PATH = command;
+    t.after(async () => {
+      for (const [key, value] of [
+        ['FAKE_CODE_FILE', previousCode],
+        ['FAKE_CODE_MARKER', previousMarker],
+        ['NOD_CLAUDE_PATH', previousPath],
+      ] as const) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+      await rm(directory, { recursive: true, force: true });
+    });
+    await writeFile(
+      command,
+      String.raw`#!/usr/bin/env node
+const fs = require('node:fs');
+const readline = require('node:readline');
+const args = process.argv.slice(2);
+if (args.includes('--version')) { console.log('2.1.336 (Claude Code)'); process.exit(0); }
+if (args[0] === 'auth' && args[1] === 'status') {
+  const signedIn = fs.existsSync(process.env.FAKE_CODE_MARKER);
+  console.log(signedIn
+    ? '{"loggedIn":true,"authMethod":"claude.ai","apiProvider":"firstParty","email":"fixture@example.com","subscriptionType":"max"}'
+    : '{"loggedIn":false}');
+  process.exit(0);
+}
+if (args[0] === 'auth' && args[1] === 'login') {
+  console.log('Opening browser to sign in: https://claude.com/cai/oauth/authorize?code=true&state=fixture');
+  const rl = readline.createInterface({ input: process.stdin });
+  rl.once('line', (value) => {
+    fs.writeFileSync(process.env.FAKE_CODE_FILE, value);
+    fs.writeFileSync(process.env.FAKE_CODE_MARKER, '1');
+    process.exit(0);
+  });
+}
+`,
+    );
+    await chmod(command, 0o755);
+    const flow = await claudeSignIn({ signal: new AbortController().signal });
+    assert.match(flow.url ?? '', /^https:\/\/claude\.com\/cai\/oauth\/authorize\?/u);
+    assert.equal(typeof flow.complete, 'function');
+    assert.throws(() => flow.complete?.('  '), /not valid/u);
+    assert.equal(existsSync(received), false);
+    flow.complete?.(
+      new URL('https://platform.claude.com/oauth/code/callback?code=fixture-code-1234'),
+    );
+    const credential = await flow.result;
+    assert.equal(credential.type, 'claude_cli');
+    assert.equal(await readFile(received, 'utf8'), 'fixture-code-1234');
   },
 );
 

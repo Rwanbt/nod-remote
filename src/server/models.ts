@@ -429,7 +429,7 @@ export function createModelService(options: {
       provider: SignInModelProvider;
       state: string;
       controller: AbortController;
-      complete?(callback: URL): void;
+      complete?(value: URL | string): void;
       connectionId?: string;
       secret: Record<string, unknown>;
       expires: number;
@@ -1175,6 +1175,30 @@ export function createModelService(options: {
       attempt.completion.catch(() => {});
     }
     return attempt.completion;
+  }
+  function pastedCode(value: string) {
+    const text = value.trim();
+    if (!/^https?:/iu.test(text)) return text;
+    try {
+      return new URL(text).searchParams.get('code') ?? text;
+    } catch {
+      return text;
+    }
+  }
+  function submit(state: string, value: string) {
+    const attempt = attempts.get(state);
+    if (!attempt || attempt.status !== 'waiting')
+      throw new ConnectionError('This sign-in request has expired. Start a new connection.');
+    if (attempt.provider !== 'anthropic' || !attempt.complete)
+      throw new ConnectionError('This sign-in cannot be completed. Start a new connection.');
+    active(attempt);
+    attempt.status = 'completing';
+    try {
+      attempt.complete(pastedCode(value));
+    } catch (error) {
+      attempt.status = 'waiting';
+      throw error;
+    }
   }
   async function finish(
     attempt: NonNullable<ReturnType<typeof attempts.get>>,
@@ -1984,10 +2008,18 @@ export function createModelService(options: {
         );
         routes.post('/api/models/oauth/complete', async (request) => {
           const input = z
-            .object({ url: z.url().max(64000) })
-            .strict()
+            .union([
+              z.object({ url: z.url().max(64000) }).strict(),
+              z
+                .object({
+                  attempt: z.string().regex(/^[A-Za-z0-9_-]{32,128}$/),
+                  code: z.string().min(1).max(4096),
+                })
+                .strict(),
+            ])
             .parse(request.body);
-          await complete(new URL(input.url));
+          if ('code' in input) submit(input.attempt, input.code);
+          else await complete(new URL(input.url));
           return service.view();
         });
         routes.get('/api/models/oauth/callback', async (request, reply) => {

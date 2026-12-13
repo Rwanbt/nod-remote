@@ -1204,7 +1204,11 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
             <div className="model-sign-in">
               <p>
                 {flow.signIn.url
-                  ? t('Finish sign-in in your browser.')
+                  ? flow.signIn.provider === 'anthropic'
+                    ? t(
+                        'Sign in with your Claude account in the browser, then paste the code Claude shows here.',
+                      )
+                    : t('Finish sign-in in your browser.')
                   : t(
                       'Connecting through Claude Code. If it opens a sign-in page in your browser, finish there, then return here.',
                     )}
@@ -1230,23 +1234,33 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
                   {t('Cancel sign-in')}
                 </Button>
               </div>
-              {flow.signIn.url && flow.signIn.provider !== 'anthropic' && (
-                <details className="model-details">
-                  <summary>{t('Browser didn’t return to Nod?')}</summary>
+              {flow.signIn.url && (
+                <details className="model-details" open={flow.signIn.provider === 'anthropic'}>
+                  <summary>
+                    {flow.signIn.provider === 'anthropic'
+                      ? t('Paste the code Claude shows')
+                      : t('Browser didn’t return to Nod?')}
+                  </summary>
                   <form
                     onSubmit={(event) => {
                       event.preventDefault();
                       void flow.complete(callback);
                     }}
                   >
-                    <Field label={t('Callback URL')}>
+                    <Field
+                      label={
+                        flow.signIn.provider === 'anthropic'
+                          ? t('Authorization code')
+                          : t('Callback URL')
+                      }
+                    >
                       <Input
                         value={callback}
                         autoComplete="off"
                         disabled={models.busy}
                         onChange={(event) => setCallback(event.target.value)}
                         required
-                        type="url"
+                        type={flow.signIn.provider === 'anthropic' ? 'text' : 'url'}
                       />
                     </Field>
                     <Button type="submit" size="sm" disabled={models.busy || !callback.trim()}>

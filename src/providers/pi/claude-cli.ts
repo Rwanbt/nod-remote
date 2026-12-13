@@ -382,10 +382,34 @@ function planCredential(status: AuthStatus, configDir?: string): ClaudeCliCreden
   };
 }
 
+const authorizePattern = /https:\/\/claude\.com\/cai\/oauth\/authorize\?[^\s"'<>]+/u;
+const escapePattern = /\u001b\][^\u0007]*(?:\u0007|\u001b\\)|\u001b\[[0-9;?]*[ -/]*[@-~]/gu;
+
+function authorizeUrl(output: string) {
+  const match = authorizePattern.exec(output.replace(escapePattern, ''));
+  return match ? match[0].replace(/[.,;)]+$/u, '') : undefined;
+}
+
+function submittedCode(value: URL | string) {
+  const code = (typeof value === 'string' ? value : (value.searchParams.get('code') ?? '')).trim();
+  if (code.length < 4 || code.length > 4096 || !/^[\x21-\x7e]+$/u.test(code))
+    throw new ModelAuthError(
+      'That code is not valid. Copy the whole code the Claude page shows.',
+      false,
+      { cause: { reason: 'invalid_code' } },
+    );
+  return code;
+}
+
 export async function claudeSignIn(input: {
   signal: AbortSignal;
   previous?: ModelCredential;
-}): Promise<{ state: string; result: Promise<ModelCredential> }> {
+}): Promise<{
+  state: string;
+  url?: string;
+  complete?: (value: URL | string) => void;
+  result: Promise<ModelCredential>;
+}> {
   const command = resolveClaudeCli();
   if (!command)
     throw new ModelAuthError(installHint, false, { cause: { reason: 'claude_cli_missing' } });
@@ -406,19 +430,51 @@ export async function claudeSignIn(input: {
     (status.apiProvider ?? 'firstParty') === 'firstParty'
   )
     return { state, result: Promise.resolve(planCredential(status, configDir)) };
+  let submit: ((value: URL | string) => void) | undefined;
+  let finished = false;
+  let publish: (url: string | undefined) => void = () => {};
+  const links = new Promise<string | undefined>((resolveLink) => {
+    const timer = setTimeout(() => resolveLink(undefined), 8000);
+    timer.unref();
+    publish = (url) => {
+      clearTimeout(timer);
+      resolveLink(url);
+    };
+  });
   const result = new Promise<ModelCredential>((resolve, reject) => {
     const child = claudeSpawn(command, ['auth', 'login', '--claudeai'], {
       env: claudeChildEnv(configDir),
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,
     });
     let output = '';
     const watch = (chunk: Buffer) => {
       output = (output + chunk.toString()).slice(-16_000);
+      const url = authorizeUrl(output);
+      if (url) publish(url);
     };
     child.stdout!.on('data', watch);
     child.stderr!.on('data', watch);
+    submit = (value) => {
+      if (finished)
+        throw new ModelAuthError(
+          'This sign-in has already finished. Start a new connection.',
+          false,
+          { cause: { reason: 'expired' } },
+        );
+      const code = submittedCode(value);
+      const stdin = child.stdin;
+      if (!stdin || stdin.destroyed || !stdin.writable)
+        throw new ModelAuthError(
+          'Claude Code is no longer waiting for a code. Start a new connection.',
+          false,
+          { cause: { reason: 'claude_login_unavailable' } },
+        );
+      stdin.write(`${code}\n`);
+    };
     const abort = () => {
+      finished = true;
+      publish(undefined);
       child.kill('SIGKILL');
       reject(
         new ModelAuthError('Claude sign-in was canceled.', false, { cause: { reason: 'aborted' } }),
@@ -426,6 +482,8 @@ export async function claudeSignIn(input: {
     };
     input.signal.addEventListener('abort', abort, { once: true });
     child.on('error', (error) => {
+      finished = true;
+      publish(undefined);
       input.signal.removeEventListener('abort', abort);
       reject(
         new ModelAuthError(`Claude Code could not start: ${error.message}`, false, {
@@ -434,6 +492,8 @@ export async function claudeSignIn(input: {
       );
     });
     child.on('close', () => {
+      finished = true;
+      publish(undefined);
       input.signal.removeEventListener('abort', abort);
       if (input.signal.aborted) return;
       void readAuthStatus(command, configDir).then(
@@ -457,7 +517,7 @@ export async function claudeSignIn(input: {
     });
   });
   result.catch(() => {});
-  return { state, result };
+  return { state, url: await links, complete: submit, result };
 }
 
 export async function claudeCliRefresh(

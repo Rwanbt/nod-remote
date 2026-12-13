@@ -196,6 +196,10 @@ export const frenchSettings: Record<string, string> = {
   'Save key': 'Enregistrer la clé',
   Connect: 'Connecter',
   'Finish sign-in in your browser.': 'Terminez la connexion dans votre navigateur.',
+  'Paste the code Claude shows': 'Collez le code affiché par Claude',
+  'Authorization code': 'Code d’autorisation',
+  'Sign in with your Claude account in the browser, then paste the code Claude shows here.':
+    'Connectez-vous à votre compte Claude dans le navigateur, puis collez le code affiché ici.',
   'Connecting through Claude Code. If it opens a sign-in page in your browser, finish there, then return here.':
     'Connexion via Claude Code. Si une page de connexion s’ouvre dans votre navigateur, terminez-la, puis revenez ici.',
   'Open sign-in': 'Ouvrir la connexion',
