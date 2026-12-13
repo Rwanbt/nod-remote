@@ -206,12 +206,17 @@ async function prepare(options, onComputerStart, progress = {}) {
     '/usr/sbin',
     '/sbin',
   ].join(delimiter);
+  const temporary = join(limaHome, 'tmp');
+  await mkdir(temporary, { recursive: true, mode: 0o700 });
   const hostEnvironment = {
     PATH: path,
     HOME: homedir(),
     LIMA_HOME: limaHome,
     LIMA_SSH_PORT_FORWARDER: 'true',
     LANG: 'en_US.UTF-8',
+    TMPDIR: temporary,
+    TEMP: temporary,
+    TMP: temporary,
   };
   const configPath = join(controlRoot, 'state.json');
   let saved;
@@ -1159,15 +1164,21 @@ export async function removeProfile(options) {
     () => true,
     () => false,
   );
-  if (assets && exists)
+  if (assets && exists) {
+    const temporary = join(limaHome, 'tmp');
+    await mkdir(temporary, { recursive: true, mode: 0o700 }).catch(() => {});
     await execute(join(assets, 'lima/bin/limactl'), ['delete', '--force', 'nod'], {
       env: {
         PATH: [join(assets, 'lima/bin'), '/usr/bin', '/bin', '/usr/sbin', '/sbin'].join(delimiter),
         HOME: homedir(),
         LIMA_HOME: limaHome,
+        TMPDIR: temporary,
+        TEMP: temporary,
+        TMP: temporary,
       },
       timeout: 120_000,
     });
+  }
   await rm(limaHome, { recursive: true, force: true });
   await rmdir(homes).catch(() => {});
 }
