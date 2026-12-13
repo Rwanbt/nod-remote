@@ -134,6 +134,11 @@ const rendererSecurity = {
   webviewTag: false,
   devTools: !app.isPackaged,
 };
+if (process.platform === 'win32') {
+  app.disableHardwareAcceleration();
+  app.commandLine.appendSwitch('disable-gpu-compositing');
+  app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+}
 const testInstall =
   app.isPackaged &&
   JSON.parse(await readFile(join(desktopRoot, 'package.json'), 'utf8')).nodBuild?.testProfile ===
@@ -925,7 +930,7 @@ async function readDesktopSettings() {
 }
 
 function windowsTitleBar(dark) {
-  return ['win32', 'linux'].includes(process.platform)
+  return process.platform === 'linux'
     ? {
         titleBarStyle: 'hidden',
         titleBarOverlay: {
@@ -942,8 +947,10 @@ function publishPreferences() {
   for (const window of [setupWindow, ...engineWindows]) {
     if (!window || window.isDestroyed()) continue;
     window.setBackgroundColor(value.resolvedTheme === 'dark' ? '#191919' : '#fafafa');
-    if (overlayWindows.has(window))
-      window.setTitleBarOverlay(windowsTitleBar(value.resolvedTheme === 'dark').titleBarOverlay);
+    if (overlayWindows.has(window)) {
+      const overlay = windowsTitleBar(value.resolvedTheme === 'dark').titleBarOverlay;
+      if (overlay) window.setTitleBarOverlay(overlay);
+    }
     window.webContents.send('nod:preferences', value);
   }
 }
@@ -1467,7 +1474,11 @@ function showSettings(section = 'general', loading = false) {
   }
   const resumed = resumeWindow;
   resumeWindow = undefined;
-  const bounds = openingBounds(resumed?.bounds ?? { width: 1200, height: 860 });
+  const bounds = openingBounds(
+    process.platform === 'win32'
+      ? screen.getPrimaryDisplay().workArea
+      : (resumed?.bounds ?? { width: 1200, height: 860 }),
+  );
   setupWindow = new BrowserWindow({
     show: false,
     ...bounds,
@@ -1607,9 +1618,11 @@ function showEngine({ focus = true } = {}) {
   engineFocusRequested = false;
   update({ windowError: undefined });
   const bounds =
-    setupWindow && !setupWindow.isDestroyed()
-      ? setupWindow.getNormalBounds()
-      : openingBounds({ width: 1200, height: 860 });
+    process.platform === 'win32'
+      ? screen.getPrimaryDisplay().workArea
+      : setupWindow && !setupWindow.isDestroyed()
+        ? setupWindow.getNormalBounds()
+        : openingBounds({ width: 1200, height: 860 });
   engineWindow = new BrowserWindow({
     show: false,
     ...bounds,
@@ -1632,6 +1645,19 @@ function showEngine({ focus = true } = {}) {
   if (['win32', 'linux'].includes(process.platform)) overlayWindows.add(engineWindow);
   protectWindow(engineWindow, engineOrigin);
   const window = engineWindow;
+  if (process.platform === 'win32') {
+    let resizeTimer;
+    window.on('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (window.isDestroyed() || window.webContents.isDestroyed()) return;
+        window.webContents.invalidate();
+        window.webContents
+          .executeJavaScript("window.dispatchEvent(new Event('resize'))", true)
+          .catch(() => {});
+      }, 120);
+    });
+  }
   window.webContents.on('render-process-gone', (_event, details) => {
     if (quitting || window.isDestroyed() || details.reason === 'clean-exit') return;
     void writeDiagnostic(
@@ -1662,7 +1688,11 @@ function showEngine({ focus = true } = {}) {
       if (quitting || window.isDestroyed()) return;
       const startup = setupWindow;
       if (startup && !startup.isDestroyed()) {
-        window.setBounds(startup.getNormalBounds());
+        window.setBounds(
+          process.platform === 'win32'
+            ? screen.getPrimaryDisplay().workArea
+            : startup.getNormalBounds(),
+        );
         const waiting = pendingRenderers.has(startup);
         if (startup.isMinimized()) window.minimize();
         else if (startup.isVisible() || waiting) {
