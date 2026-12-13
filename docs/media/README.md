@@ -19,3 +19,14 @@ To select another output folder, pass it as the first argument to both commands.
 The other screenshots and banners retain their original synthetic content. Their text edits use the app font and move the following text to keep normal word spacing.
 
 Verify the result with OCR, then review each screenshot, every video scene, each transition, captions and browser playback. Run `pnpm --dir docs build` to check the site and its links. Fixture checks do not prove live sign-in or payment completion.
+
+## Android remote access screenshots
+
+`remote-android.tsx` renders the two README images for the phone feature: the Settings section that pairs a phone, and the phone conversation. Both use synthetic data only: a fictional device, tunnel address, PIN and conversation, with no account, key or personal message.
+
+```sh
+pnpm run build
+node docs/media/capture-remote.mjs
+```
+
+It needs the Electron build in `desktop/node_modules` and writes the PNG files to `.local/remote-android`, then the WebP files to `docs/src/assets/readme`. Set `REMOTE_*` through the script only; the capture opens a hidden window at 1:1 scale so the framing stays stable.

@@ -1,4 +1,8 @@
 <p align="center">
+  <strong>English</strong> · <a href="README.fr.md">Français</a>
+</p>
+
+<p align="center">
   <a href="https://nod.n8n.io#gh-dark-mode-only"><img src="docs/src/assets/readme/hero-dark.webp" alt="n8n presents Nod: open source personal agent with its own computer" width="100%" /></a>
   <a href="https://nod.n8n.io#gh-light-mode-only"><img src="docs/src/assets/readme/hero.webp" alt="n8n presents Nod: open source personal agent with its own computer" width="100%" /></a>
 </p>
@@ -31,7 +35,7 @@
 </p>
 
 <p align="center">
-  <sub><a href="#on-your-machine">On your machine</a> · <a href="#hard-ones">The hard ones</a> · <a href="#memory">Memory</a> · <a href="#your-rules">Your rules</a> · <a href="#benchmarks">Measured</a> · <a href="#under-the-hood">Under the hood</a> · <a href="#next-on-the-list">Next</a> · <a href="#straight-answers">Answers</a> · <a href="#get-nod">Get Nod</a> · <a href="#build-with-us">Build with us</a></sub>
+  <sub><a href="#on-your-machine">On your machine</a> · <a href="#android">In your pocket</a> · <a href="#hard-ones">The hard ones</a> · <a href="#memory">Memory</a> · <a href="#your-rules">Your rules</a> · <a href="#benchmarks">Measured</a> · <a href="#under-the-hood">Under the hood</a> · <a href="#next-on-the-list">Next</a> · <a href="#straight-answers">Answers</a> · <a href="#get-nod">Get Nod</a> · <a href="#build-with-us">Build with us</a></sub>
 </p>
 
 <br />
@@ -61,6 +65,31 @@
 [![Hear about it when it matters. A scheduled price check reports a change from $1,200 to $1,500.](docs/src/assets/readme/price-watch.webp)](https://nod.n8n.io/docs/use/schedules/)
 
 <p align="center">It checks a page on your schedule and tells you only when something changes.</p>
+
+<br />
+
+<a name="android"></a>
+
+<p align="center">
+  <a href="#android"><strong>Nod in your pocket</strong></a>
+</p>
+
+<p align="center">Your Android phone reaches the same Nod, on your own computer.<br />Pair it once with a QR code and a six-digit PIN, then keep it in your pocket.</p>
+
+<table align="center">
+  <tr>
+    <td width="62%" valign="top"><img src="docs/src/assets/readme/remote-android-desktop.webp" alt="Settings, Mobile access: the public tunnel address, a pairing QR code with a six-digit PIN, notification and microphone switches, and the paired phone." width="100%" /></td>
+    <td width="38%" valign="top"><img src="docs/src/assets/readme/remote-android-phone.webp" alt="The Nod Android app: a reply notification, a conversation with an approval request, and the voice composer." width="100%" /></td>
+  </tr>
+</table>
+
+- **Pair in ten seconds.** Open **Settings → Mobile access**, generate a code, scan the QR with the phone, and type the six-digit PIN it shows. Paired phones are listed, and you can remove one at any time.
+- **No port forwarding, no account.** The desktop opens a public tunnel, and only paired devices can get through it. A **Reconnect** button brings the tunnel back when your network changes.
+- **Replies on the lock screen.** When Nod finishes a reply, the phone shows a native Android notification; tapping it opens that conversation.
+- **Talk instead of typing.** The composer takes dictation and voice messages, with the microphone permission granted from the app itself.
+- **Inline, not a second window.** The panel is a section of Settings that opens in place, with the same design language as the rest of the app, on a phone or on a narrow window.
+
+<p align="center"><sub>Both screenshots are synthetic: a fictional device, tunnel address, PIN and conversation.</sub></p>
 
 <br />
 
