@@ -10,7 +10,7 @@ import type {
 import { usePageData } from './use-page-data';
 import { defaultEffort, defaultModel } from '../../shared/model-defaults';
 import { ApiError, api, errorMessage, post } from '../lib/api';
-import { connectionUrl } from '../lib/connection-url';
+import { signInUrl } from '../lib/connection-url';
 import { desktopLinksAvailable, openConnection } from '../lib/desktop';
 
 type Models = ReturnType<typeof useModels>;
@@ -253,7 +253,7 @@ export function useModelSignIn(
         popup?.close();
         return;
       }
-      const url = response.url ? connectionUrl(response.url, window.location.origin) : undefined;
+      const url = response.url ? signInUrl(response.url, window.location.origin) : undefined;
       setSignIn({ ...(url ? { url } : {}), attempt: response.attempt, provider });
       if (url) {
         if (desktop) await openConnection(url);
