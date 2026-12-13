@@ -2720,6 +2720,7 @@ async function finishEnginePreparation() {
   await reconcileLocalSetup();
   if (quitting || !engine) throw new Error(engineFailure || 'Nod is closing.');
   engineReady = true;
+  void lifecycle.warmup({ retry: true }).catch(() => {});
   sendComputerState();
   captureWslFailure();
   if (computerState?.error?.code === 'NOD_WSL_REQUIRED') void installWslOnce();
