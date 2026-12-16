@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_add"
+        android:shortcutId="computers"
+        android:shortcutLongLabel="@string/shortcut_computers_long"
+        android:shortcutShortLabel="@string/shortcut_computers">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="app.nod.MainActivity"
+            android:targetPackage="app.nod">
+            <extra
+                android:name="app.nod.extra.CHOOSE"
+                android:value="true" />
+        </intent>
+    </shortcut>
+</shortcuts>

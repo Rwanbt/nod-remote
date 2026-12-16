@@ -3,6 +3,8 @@
     <string name="app_name">Nod</string>
     <string name="notification_channel">Réponses de Nod</string>
     <string name="notification_channel_description">Notifications lorsqu’une réponse est prête.</string>
+    <string name="shortcut_computers">Ordinateurs</string>
+    <string name="shortcut_computers_long">Ajouter ou changer d’ordinateur</string>
     <string name="working_channel">Nod au travail</string>
     <string name="working_title">Nod prépare sa réponse</string>
     <string name="working_body">Vous serez prévenu dès qu’elle est prête.</string>
