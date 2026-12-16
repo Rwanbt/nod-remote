@@ -5,6 +5,14 @@
     <string name="notification_channel_description">Notifications lorsqu’une réponse est prête.</string>
     <string name="shortcut_computers">Ordinateurs</string>
     <string name="shortcut_computers_long">Ajouter ou changer d’ordinateur</string>
+    <string name="alert_channel">Réponses et questions de Nod</string>
+    <string name="alert_channel_description">Prévient quand Nod a répondu, attend votre choix ou a échoué.</string>
+    <string name="alert_reply_title">Nod a répondu</string>
+    <string name="alert_reply_body">Votre réponse est prête.</string>
+    <string name="alert_waiting_title">Nod attend votre réponse</string>
+    <string name="alert_waiting_body">Ouvrez Nod pour continuer.</string>
+    <string name="alert_failed_title">Nod n’a pas pu terminer</string>
+    <string name="alert_failed_body">La dernière tâche a échoué. Ouvrez Nod pour réessayer.</string>
     <string name="working_channel">Nod au travail</string>
     <string name="working_title">Nod prépare sa réponse</string>
     <string name="working_body">Vous serez prévenu dès qu’elle est prête.</string>

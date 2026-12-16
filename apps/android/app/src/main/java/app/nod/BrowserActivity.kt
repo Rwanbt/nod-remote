@@ -44,6 +44,7 @@ class BrowserActivity : NodActivity() {
         private const val PAIRING_PATH = "/_nod/pair"
         private const val CHANNEL_ID = "nod-replies"
         private const val NOTIFICATION_ID = 1001
+        private const val REPLY_TAG_PREFIX = "nod.browser-notifications.last."
     }
 
     private lateinit var binding: ActivityBrowserBinding
@@ -84,6 +85,7 @@ class BrowserActivity : NodActivity() {
         if (serverUrl.isNotEmpty()) store.rememberLast(serverUrl)
         configureWebView()
         ensureNotificationChannel()
+        askNotificationsOnce()
         binding.retry.setOnClickListener { reload() }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -107,13 +109,29 @@ class BrowserActivity : NodActivity() {
     override fun onResume() {
         super.onResume()
         binding.webView.onResume()
+        ReplyWatch.appVisible = true
         ReplyWatchService.stop(this)
         NotificationManagerCompat.from(this).cancelAll()
     }
 
     override fun onPause() {
         CookieManager.getInstance().flush()
-        if (busy && NotificationManagerCompat.from(this).areNotificationsEnabled()) ReplyWatchService.start(this)
+        ReplyWatch.appVisible = false
+        val notify = ReplyWatch.enabled(this)
+        if (notify) {
+            ReplyWatch.schedule(this)
+            if (busy) {
+                ReplyWatchService.start(this)
+            } else {
+                val watch = ReplyWatch.load(this)
+                Thread({
+                    try {
+                        watch?.remember(watch.snapshot())
+                    } catch (_: Exception) {
+                    }
+                }, "nod-reply-baseline").start()
+            }
+        }
         super.onPause()
     }
 
@@ -297,6 +315,14 @@ class BrowserActivity : NodActivity() {
         else -> "default"
     }
 
+    private fun askNotificationsOnce() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || notificationPermission() == "granted") return
+        val prefs = getSharedPreferences("nod_app", MODE_PRIVATE)
+        if (prefs.getBoolean("notifications_asked", false)) return
+        prefs.edit().putBoolean("notifications_asked", true).apply()
+        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
     private fun requestNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -363,6 +389,7 @@ class BrowserActivity : NodActivity() {
 
         @JavascriptInterface
         fun notify(title: String, body: String, tag: String) {
+            if (tag.startsWith(REPLY_TAG_PREFIX)) return
             runOnUiThread { postNotification(title, body, tag) }
         }
 
@@ -372,9 +399,13 @@ class BrowserActivity : NodActivity() {
         }
 
         @JavascriptInterface
+        fun alerts(value: Boolean) {
+            if (trustedFrame()) ReplyWatch.setEnabled(this@BrowserActivity, value)
+        }
+
+        @JavascriptInterface
         fun busy(value: Boolean) {
             if (trustedFrame()) this@BrowserActivity.busy = value
-            if (!value) runOnUiThread { ReplyWatchService.stop(this@BrowserActivity) }
         }
 
         @JavascriptInterface

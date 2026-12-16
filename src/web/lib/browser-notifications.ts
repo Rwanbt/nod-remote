@@ -9,6 +9,7 @@ type NativeBridge = {
   notify?: (title: string, body: string, tag: string) => void;
   cancel?: (tag: string) => void;
   busy?: (value: boolean) => void;
+  alerts?: (value: boolean) => void;
 };
 
 export type ShownNotification = {
@@ -112,6 +113,7 @@ export function subscribeBrowserNotifications(
       }
       return;
     }
+    if (nativeNotifications() && status.choice !== null) nativeBridge()?.alerts?.(status.enabled);
     listener(Boolean(owned && storage.newValue !== 'enabled'));
   };
   window.addEventListener(changed, update);

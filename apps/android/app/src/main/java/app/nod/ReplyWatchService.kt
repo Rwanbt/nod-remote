@@ -20,6 +20,9 @@ class ReplyWatchService : Service() {
         private const val CHANNEL_ID = "nod-working"
         private const val NOTIFICATION_ID = 1002
         private const val MAX_WATCH_MS = 30 * 60_000L
+        private const val POLL_MS = 4_000L
+
+        @Volatile var running = false
 
         fun start(context: Context) {
             try {
@@ -35,6 +38,35 @@ class ReplyWatchService : Service() {
 
     private val handler = Handler(Looper.getMainLooper())
     private val expire = Runnable { stopSelf() }
+    @Volatile private var poller: Thread? = null
+
+    private fun startPolling() {
+        if (poller?.isAlive == true) return
+        val watch = ReplyWatch.load(this) ?: return
+        poller = Thread({
+            var errors = 0
+            var first = true
+            while (!Thread.currentThread().isInterrupted) {
+                try {
+                    val snapshot = watch.snapshot()
+                    if (first) watch.remember(snapshot) else watch.check(snapshot)
+                    errors = 0
+                    if (!snapshot.busy && !first) break
+                    first = false
+                } catch (_: InterruptedException) {
+                    return@Thread
+                } catch (_: Exception) {
+                    if (++errors >= 30) break
+                }
+                try {
+                    Thread.sleep(POLL_MS)
+                } catch (_: InterruptedException) {
+                    return@Thread
+                }
+            }
+            handler.post { stopSelf() }
+        }, "nod-reply-watch").also { it.start() }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -67,12 +99,17 @@ class ReplyWatchService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        running = true
         handler.removeCallbacks(expire)
         handler.postDelayed(expire, MAX_WATCH_MS)
+        startPolling()
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        running = false
+        poller?.interrupt()
+        poller = null
         handler.removeCallbacks(expire)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         super.onDestroy()
