@@ -1284,6 +1284,57 @@ function finishProgram(prog, vs, fs) {
   }
 }
 
+// Without KHR_parallel_shader_compile (Android WebView, for one) linking this
+// shader blocks the page for many seconds. Linking it first in a worker keeps
+// the page responsive and fills the GPU process's program cache, so the
+// page's own link that follows takes milliseconds.
+let warmed = false;
+const WARM_TIMEOUT = 60_000;
+const WARM_WORKER = `onmessage = (event) => {
+  const { vert, frag } = event.data;
+  let ok = false;
+  try {
+    const gl = new OffscreenCanvas(1, 1).getContext('webgl2');
+    if (gl) {
+      const prog = gl.createProgram();
+      for (const [type, source] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]]) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        gl.attachShader(prog, shader);
+      }
+      gl.linkProgram(prog);
+      ok = gl.getProgramParameter(prog, gl.LINK_STATUS);
+    }
+  } catch {}
+  postMessage(ok);
+};`;
+
+function warmInWorker() {
+  if (typeof Worker !== 'function' || typeof OffscreenCanvas !== 'function') return null;
+  return new Promise((resolve) => {
+    let worker;
+    let timer = 0;
+    const url = URL.createObjectURL(new Blob([WARM_WORKER], { type: 'text/javascript' }));
+    const finish = (ok) => {
+      window.clearTimeout(timer);
+      worker?.terminate();
+      URL.revokeObjectURL(url);
+      resolve(ok);
+    };
+    try {
+      worker = new Worker(url);
+    } catch {
+      finish(false);
+      return;
+    }
+    timer = window.setTimeout(() => finish(false), WARM_TIMEOUT);
+    worker.onmessage = (event) => finish(event.data === true);
+    worker.onerror = () => finish(false);
+    worker.postMessage({ vert: VERT, frag: FRAG });
+  });
+}
+
 function startInit() {
   if (state !== 'loading') return;
   try {
@@ -1296,6 +1347,22 @@ function startInit() {
     }
     glCanvas.addEventListener('webglcontextlost', onContextLost);
     const parallel = gl.getExtension('KHR_parallel_shader_compile');
+    if (!parallel && !warmed) {
+      const warming = warmInWorker();
+      if (warming) {
+        releaseGl();
+        warming.then((ok) => {
+          if (state !== 'loading') return;
+          if (!ok) {
+            fail(false);
+            return;
+          }
+          warmed = true;
+          startInit();
+        });
+        return;
+      }
+    }
     const vs = gl.createShader(gl.VERTEX_SHADER);
     gl.shaderSource(vs, VERT);
     gl.compileShader(vs);
@@ -1337,13 +1404,9 @@ function startInit() {
   }
 }
 
-// Android GPU drivers compile this shader synchronously, freezing the page for
-// several seconds on every launch, so phones use the static avatar instead.
-const slowShaderCompile = () => /Android/i.test(navigator.userAgent);
-
 function scheduleInit() {
   if (state !== 'untried') return;
-  if (failedRecently() || slowShaderCompile()) {
+  if (failedRecently()) {
     state = 'failed';
     return;
   }
