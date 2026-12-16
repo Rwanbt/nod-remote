@@ -382,7 +382,10 @@ export class Rig {
 }
 
 const live = new Set();
-const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+const motionQuery =
+  typeof window === 'undefined'
+    ? { matches: false }
+    : window.matchMedia('(prefers-reduced-motion: reduce)');
 const MIN_FRAME_MS = 30;
 let last = 0;
 let rafId = 0;
@@ -406,16 +409,18 @@ function schedule() {
   }
 }
 
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    if (rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = 0;
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    } else {
+      schedule();
     }
-  } else {
-    schedule();
-  }
-});
+  });
+}
 
 export const ticker = {
   add(item) {

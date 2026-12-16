@@ -1134,7 +1134,13 @@ const COMPILE_TIMEOUT = 10_000;
 const active = new Set();
 const availabilityListeners = new Set();
 
-const isAvailable = () => state === 'ok' && Boolean(gl) && !gl.isContextLost();
+let worker = null;
+let workerUnsupported = false;
+let nextClayId = 0;
+const workerFrames = new Map();
+
+const isAvailable = () =>
+  state === 'ok' && (worker !== null || (Boolean(gl) && !gl.isContextLost()));
 
 function setState(next) {
   if (state === next) return;
@@ -1178,6 +1184,11 @@ function onContextLost() {
 }
 
 function fail(persist = true) {
+  if (worker) {
+    worker.terminate();
+    worker = null;
+  }
+  workerFrames.clear();
   if (initTimer) {
     window.clearTimeout(initTimer);
     initTimer = 0;
@@ -1252,31 +1263,35 @@ function setKit(name, c) {
   }
 }
 
+function activateProgram(prog, vs, fs) {
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    const err =
+      (!gl.getShaderParameter(vs, gl.COMPILE_STATUS) && gl.getShaderInfoLog(vs)) ||
+      (!gl.getShaderParameter(fs, gl.COMPILE_STATUS) && gl.getShaderInfoLog(fs)) ||
+      gl.getProgramInfoLog(prog);
+    throw new Error(err || 'WebGL program link failed');
+  }
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+  glShaders = [];
+  uni = {};
+  gl.useProgram(prog);
+  gl.bindVertexArray(gl.createVertexArray());
+  const count = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < count; i++) {
+    const { name } = gl.getActiveUniform(prog, i);
+    uni[name] = gl.getUniformLocation(prog, name);
+  }
+  gl.disable(gl.BLEND);
+}
+
 function finishProgram(prog, vs, fs) {
   try {
     if (state !== 'loading' || !gl || gl.isContextLost()) {
       fail();
       return;
     }
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-      const err =
-        (!gl.getShaderParameter(vs, gl.COMPILE_STATUS) && gl.getShaderInfoLog(vs)) ||
-        (!gl.getShaderParameter(fs, gl.COMPILE_STATUS) && gl.getShaderInfoLog(fs)) ||
-        gl.getProgramInfoLog(prog);
-      throw new Error(err || 'WebGL program link failed');
-    }
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
-    glShaders = [];
-    uni = {};
-    gl.useProgram(prog);
-    gl.bindVertexArray(gl.createVertexArray());
-    const count = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS);
-    for (let i = 0; i < count; i++) {
-      const { name } = gl.getActiveUniform(prog, i);
-      uni[name] = gl.getUniformLocation(prog, name);
-    }
-    gl.disable(gl.BLEND);
+    activateProgram(prog, vs, fs);
     setState('ok');
   } catch (err) {
     console.error('Clay renderer unavailable:', err);
@@ -1284,55 +1299,88 @@ function finishProgram(prog, vs, fs) {
   }
 }
 
-// Without KHR_parallel_shader_compile (Android WebView, for one) linking this
-// shader blocks the page for many seconds. Linking it first in a worker keeps
-// the page responsive and fills the GPU process's program cache, so the
-// page's own link that follows takes milliseconds.
-let warmed = false;
-const WARM_TIMEOUT = 60_000;
-const WARM_WORKER = `onmessage = (event) => {
-  const { vert, frag } = event.data;
-  let ok = false;
+// Without KHR_parallel_shader_compile (Android WebView, for one) the driver
+// compiles this shader on the page's main thread, freezing it for seconds on
+// every launch. Those devices render the avatar in a module worker instead and
+// receive finished frames as bitmaps; the page stays responsive throughout.
+function startWorkerRenderer() {
+  let created;
   try {
-    const gl = new OffscreenCanvas(1, 1).getContext('webgl2');
-    if (gl) {
-      const prog = gl.createProgram();
-      for (const [type, source] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]]) {
-        const shader = gl.createShader(type);
-        gl.shaderSource(shader, source);
-        gl.compileShader(shader);
-        gl.attachShader(prog, shader);
-      }
-      gl.linkProgram(prog);
-      ok = gl.getProgramParameter(prog, gl.LINK_STATUS);
-    }
-  } catch {}
-  postMessage(ok);
-};`;
-
-function warmInWorker() {
-  if (typeof Worker !== 'function' || typeof OffscreenCanvas !== 'function') return null;
-  return new Promise((resolve) => {
-    let worker;
-    let timer = 0;
-    const url = URL.createObjectURL(new Blob([WARM_WORKER], { type: 'text/javascript' }));
-    const finish = (ok) => {
-      window.clearTimeout(timer);
-      worker?.terminate();
-      URL.revokeObjectURL(url);
-      resolve(ok);
-    };
-    try {
-      worker = new Worker(url);
-    } catch {
-      finish(false);
+    created = new Worker(new URL('./clay-worker.js', import.meta.url), { type: 'module' });
+  } catch {
+    workerUnsupported = true;
+    startInit();
+    return;
+  }
+  worker = created;
+  const fallBack = () => {
+    if (worker !== created) return;
+    created.terminate();
+    worker = null;
+    workerUnsupported = true;
+    workerFrames.clear();
+    if (state === 'loading') startInit();
+  };
+  created.onerror = fallBack;
+  created.onmessage = (event) => {
+    const message = event.data;
+    if (worker !== created) return;
+    if (message?.type === 'ready') {
+      if (message.ok) setState('ok');
+      else fallBack();
       return;
     }
-    timer = window.setTimeout(() => finish(false), WARM_TIMEOUT);
-    worker.onmessage = (event) => finish(event.data === true);
-    worker.onerror = () => finish(false);
-    worker.postMessage({ vert: VERT, frag: FRAG });
-  });
+    if (message?.type !== 'frame') return;
+    const entry = workerFrames.get(message.id);
+    if (!entry) {
+      message.bitmap?.close();
+      return;
+    }
+    if (message.error) {
+      fail(false);
+      return;
+    }
+    if (!message.bitmap) {
+      entry.pending = false;
+      entry.frame = null;
+      return;
+    }
+    drawn = true;
+    entry.ctx.clearRect(0, 0, entry.drawnPx, entry.drawnPx);
+    entry.ctx.drawImage(message.bitmap, 0, 0, entry.drawnPx, entry.drawnPx);
+    message.bitmap.close();
+    entry.pending = false;
+    if (entry.frame) {
+      entry.pending = true;
+      const frame = entry.frame;
+      entry.frame = null;
+      entry.drawnPx = frame.px;
+      worker?.postMessage({ type: 'frame', id: message.id, ...frame });
+    }
+  };
+  created.postMessage({ type: 'init', max: MAX });
+}
+
+function requestWorkerFrame(id, ctx, px, look, pose, opts) {
+  if (!worker) return;
+  let entry = workerFrames.get(id);
+  if (!entry) {
+    entry = { pending: false };
+    workerFrames.set(id, entry);
+  }
+  entry.ctx = ctx;
+  entry.frame = {
+    px,
+    look,
+    pose,
+    opts: { ground: Boolean(opts.ground), ghost: Boolean(opts.ghost), bleed: opts.bleed || 0 },
+  };
+  if (entry.pending) return;
+  entry.pending = true;
+  const frame = entry.frame;
+  entry.frame = null;
+  entry.drawnPx = frame.px;
+  worker.postMessage({ type: 'frame', id, ...frame });
 }
 
 function startInit() {
@@ -1347,21 +1395,15 @@ function startInit() {
     }
     glCanvas.addEventListener('webglcontextlost', onContextLost);
     const parallel = gl.getExtension('KHR_parallel_shader_compile');
-    if (!parallel && !warmed) {
-      const warming = warmInWorker();
-      if (warming) {
-        releaseGl();
-        warming.then((ok) => {
-          if (state !== 'loading') return;
-          if (!ok) {
-            fail(false);
-            return;
-          }
-          warmed = true;
-          startInit();
-        });
-        return;
-      }
+    if (
+      !parallel &&
+      !workerUnsupported &&
+      typeof Worker === 'function' &&
+      typeof OffscreenCanvas === 'function'
+    ) {
+      releaseGl();
+      startWorkerRenderer();
+      return;
     }
     const vs = gl.createShader(gl.VERTEX_SHADER);
     gl.shaderSource(vs, VERT);
@@ -1494,17 +1536,9 @@ const FITS = {
 };
 const fitOf = (c) => FITS[c] ?? FITS[0];
 
-function draw(ctx, px, look, pose, opts) {
-  if (state !== 'ok' || !gl || gl.isContextLost()) {
-    if (state === 'ok') fail();
-    return;
-  }
+function paint(px, look, pose, opts) {
   const p = pose || REST;
   const fit = fitOf(look.a);
-  if (!fit || gl.isContextLost()) {
-    fail();
-    return;
-  }
   gl.viewport(0, 0, px, px);
   gl.uniform1fv(uni['uFit[0]'], fit);
   gl.clearColor(0, 0, 0, 0);
@@ -1553,6 +1587,18 @@ function draw(ctx, px, look, pose, opts) {
   gl.uniform1f(uni.uGround, opts.ground ? Math.max(0.35, 1 - p.bob / 14) : 0);
   gl.uniform1f(uni.uGhost, opts.ghost ? 0.8 : 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+function draw(ctx, px, look, pose, opts) {
+  if (state !== 'ok' || !gl || gl.isContextLost()) {
+    if (state === 'ok') fail();
+    return;
+  }
+  if (!fitOf(look.a) || gl.isContextLost()) {
+    fail();
+    return;
+  }
+  paint(px, look, pose, opts);
   if (gl.isContextLost()) {
     fail();
     return;
@@ -1567,6 +1613,39 @@ function draw(ctx, px, look, pose, opts) {
 
   ctx.clearRect(0, 0, px, px);
   ctx.drawImage(glCanvas, 0, MAX - px, px, px, 0, 0, px, px);
+}
+
+// Entry points for clay-worker.js: the same renderer, on the worker's own
+// OffscreenCanvas. This module is loaded afresh in the worker, so its GL state
+// is independent from the page's.
+export function startOffscreenRenderer(canvas) {
+  glCanvas = canvas;
+  gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
+  if (!gl) return false;
+  try {
+    const vs = gl.createShader(gl.VERTEX_SHADER);
+    gl.shaderSource(vs, VERT);
+    gl.compileShader(vs);
+    const fs = gl.createShader(gl.FRAGMENT_SHADER);
+    gl.shaderSource(fs, FRAG);
+    gl.compileShader(fs);
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    glShaders = [vs, fs];
+    glProgram = prog;
+    activateProgram(prog, vs, fs);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function paintOffscreen(px, look, pose, opts) {
+  if (!gl || gl.isContextLost()) return false;
+  paint(px, look, pose, opts);
+  return !gl.isContextLost();
 }
 
 function sameFrame(prev, px, look, morph, pose) {
@@ -1607,6 +1686,7 @@ export function createClay(host, cfg, opts = {}) {
   canvas.setAttribute('aria-hidden', 'true');
   host.append(canvas);
   const ctx = canvas.getContext('2d');
+  const id = ++nextClayId;
   const first = (CHAR[cfg.character] ?? 0);
   const look = { a: first, b: first, morph: 0, color: cfg.color, head: cfg.head, face: cfg.face, body: cfg.body };
   let px = 0;
@@ -1669,7 +1749,9 @@ export function createClay(host, cfg, opts = {}) {
       lastPose = p;
       if (!px) resize();
       if (sameFrame(lastDrawn, px, look, eased, p)) return;
-      draw(ctx, px, { ...look, morph: eased }, p, opts);
+      const frameLook = { ...look, morph: eased };
+      if (worker) requestWorkerFrame(id, ctx, px, frameLook, p, opts);
+      else draw(ctx, px, frameLook, p, opts);
       lastDrawn = {
         px,
         a: look.a,
@@ -1696,6 +1778,7 @@ export function createClay(host, cfg, opts = {}) {
       };
     },
     destroy() {
+      workerFrames.delete(id);
       active.delete(redraw);
       watch?.disconnect();
       canvas.remove();
