@@ -1337,9 +1337,13 @@ function startInit() {
   }
 }
 
+// Android GPU drivers compile this shader synchronously, freezing the page for
+// several seconds on every launch, so phones use the static avatar instead.
+const slowShaderCompile = () => /Android/i.test(navigator.userAgent);
+
 function scheduleInit() {
   if (state !== 'untried') return;
-  if (failedRecently()) {
+  if (failedRecently() || slowShaderCompile()) {
     state = 'failed';
     return;
   }
