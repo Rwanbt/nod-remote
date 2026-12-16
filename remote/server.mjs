@@ -83,7 +83,7 @@ function deviceFrom(request) {
   const cookies = parseCookies(request.headers.cookie);
   const device = store.find(cookies.get('nod-device'));
   if (!device) return undefined;
-  if ((lastDeviceTouch.get(device.id) || 0) < 60_000) {
+  if (Date.now() - (lastDeviceTouch.get(device.id) || 0) > 60_000) {
     lastDeviceTouch.set(device.id, Date.now());
     store.touch(device);
   }

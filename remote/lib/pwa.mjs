@@ -21,7 +21,8 @@ export const manifest = {
   ],
 };
 
-export const serviceWorker = `const CACHE = 'nod-shell-v1';
+export const serviceWorker = `const CACHE = 'nod-shell-v2';
+const ASSETS = 'nod-assets-v1';
 const SHELL = ['/_nod/icons/icon-192.png', '/_nod/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -31,7 +32,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE && key !== ASSETS).map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
 });
@@ -42,6 +43,21 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.pathname.startsWith('/_nod/icons/')) {
     event.respondWith(caches.match(request).then((hit) => hit || fetch(request)));
+    return;
+  }
+  if (url.origin === self.location.origin && url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.open(ASSETS).then((cache) =>
+        cache.match(request).then(
+          (hit) =>
+            hit ||
+            fetch(request).then((response) => {
+              if (response.ok) cache.put(request, response.clone());
+              return response;
+            }),
+        ),
+      ),
+    );
   }
 });
 `;

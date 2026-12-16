@@ -6,6 +6,7 @@ import {
   browserNotificationStatus,
   deliverBrowserNotification,
   type ShownNotification,
+  reportNativeBusy,
   subscribeBrowserNotifications,
   watchBrowserNotificationFocus,
 } from '../lib/browser-notifications';
@@ -90,6 +91,11 @@ export function useBrowserNotifications(ownerId: string, state: AppState | null)
       })
       .catch(() => {});
   }, [scope, state?.messages, ownerId, preferences]);
+  const working = Boolean(
+    state?.turns.some((turn) => turn.status === 'queued' || turn.status === 'running'),
+  );
+  useEffect(() => reportNativeBusy(working), [working]);
+  useEffect(() => () => reportNativeBusy(false), []);
   const botReplies = useRef<Map<string, string> | null>(null);
   const replies = (state?.bots ?? [])
     .filter((bot) => bot.latestReply)

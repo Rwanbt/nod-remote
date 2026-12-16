@@ -1,5 +1,6 @@
 import http from 'node:http';
 import net from 'node:net';
+import zlib from 'node:zlib';
 import { injectIntoHtml } from './pwa.mjs';
 
 const hopByHop = new Set([
@@ -13,6 +14,25 @@ const hopByHop = new Set([
   'transfer-encoding',
   'upgrade',
 ]);
+
+const compressible =
+  /^(?:application\/(?:json|javascript|manifest\+json|wasm)|text\/(?!event-stream)|image\/svg\+xml)/i;
+
+function pickEncoding(accept) {
+  const value = String(accept || '').toLowerCase();
+  if (/\bbr\b(?!;q=0(?:\.0*)?\b)/.test(value)) return 'br';
+  if (/\bgzip\b(?!;q=0(?:\.0*)?\b)/.test(value)) return 'gzip';
+  return null;
+}
+
+function encoder(encoding) {
+  return encoding === 'br'
+    ? zlib.createBrotliCompress({
+        params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 },
+        flush: zlib.constants.BROTLI_OPERATION_FLUSH,
+      })
+    : zlib.createGzip({ level: 6, flush: zlib.constants.Z_SYNC_FLUSH });
+}
 
 export function createProxy({ port, resolveAccessKey, resolvePublicOrigin }) {
   const agent = new http.Agent({ keepAlive: true, maxSockets: 64 });
@@ -92,18 +112,44 @@ export function createProxy({ port, resolveAccessKey, resolvePublicOrigin }) {
           outgoing[name] = value;
         }
         const type = String(answer.headers['content-type'] || '');
+        if (type.startsWith('text/event-stream')) upstream.setTimeout(0);
+        const encoding =
+          request.method !== 'HEAD' &&
+          !answer.headers['content-encoding'] &&
+          !answer.headers['content-range'] &&
+          answer.statusCode !== 204 &&
+          answer.statusCode !== 304 &&
+          compressible.test(type)
+            ? pickEncoding(request.headers['accept-encoding'])
+            : null;
+        if (encoding) {
+          delete outgoing['content-length'];
+          outgoing['content-encoding'] = encoding;
+          outgoing.vary = outgoing.vary ? `${outgoing.vary}, Accept-Encoding` : 'Accept-Encoding';
+        }
         if (!type.startsWith('text/html') || request.method === 'HEAD') {
           response.writeHead(answer.statusCode || 502, outgoing);
-          answer.pipe(response);
+          if (!encoding) {
+            answer.pipe(response);
+            return;
+          }
+          const compressor = encoder(encoding);
+          compressor.on('error', () => response.destroy());
+          answer.pipe(compressor).pipe(response);
           return;
         }
         const chunks = [];
         answer.on('data', (chunk) => chunks.push(chunk));
         answer.on('end', () => {
           const html = injectIntoHtml(Buffer.concat(chunks).toString('utf8'));
-          const payload = Buffer.from(html);
+          const payload = encoding
+            ? encoding === 'br'
+              ? zlib.brotliCompressSync(html, {
+                  params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 },
+                })
+              : zlib.gzipSync(html)
+            : Buffer.from(html);
           outgoing['content-length'] = String(payload.length);
-          delete outgoing['content-encoding'];
           response.writeHead(answer.statusCode || 502, outgoing);
           response.end(payload);
         });
@@ -139,7 +185,7 @@ export function createProxy({ port, resolveAccessKey, resolvePublicOrigin }) {
       upstream.pipe(socket);
       socket.pipe(upstream);
     });
-    upstream.setTimeout(120_000, () => upstream.destroy());
+    upstream.setKeepAlive(true, 30_000);
     upstream.on('error', () => socket.destroy());
     socket.on('error', () => upstream.destroy());
   };

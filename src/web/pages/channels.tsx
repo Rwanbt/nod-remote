@@ -12,6 +12,11 @@ import {
   UserRound,
 } from '../components/icons';
 import { IntegrationCard } from '../components/integration-card';
+import {
+  MobileAccessChannel,
+  mobileAccessAvailableHere,
+} from '../components/mobile-access-channel';
+import { MobileServers, nativeServersAvailable } from '../components/mobile-servers';
 import { TelegramLink, TelegramSetup } from '../components/telegram-setup';
 import {
   WhatsAppSetup,
@@ -610,6 +615,15 @@ export function Channels() {
         <Notice>
           {t('The secure key store needs local setup before you can save a channel.')}
         </Notice>
+      )}
+      {nativeServersAvailable() && <MobileServers />}
+      {mobileAccessAvailableHere() && (
+        <section className="channels-group" aria-labelledby="channels-mobile">
+          <h2 id="channels-mobile">{t('Mobile access')}</h2>
+          <div className="channel-options">
+            <MobileAccessChannel />
+          </div>
+        </section>
       )}
       {!data || !settings ? (
         loading ? (

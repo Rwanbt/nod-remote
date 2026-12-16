@@ -8,7 +8,6 @@ export type AccountTab =
   | 'Memory'
   | 'Skills'
   | 'Computer use'
-  | 'Mobile access'
   | 'Privacy & data';
 export interface AccountControls {
   user: AccountUser;

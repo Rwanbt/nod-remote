@@ -12,6 +12,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -30,6 +31,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import app.nod.databinding.ActivityBrowserBinding
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlin.math.roundToInt
 
 class BrowserActivity : NodActivity() {
@@ -46,6 +49,18 @@ class BrowserActivity : NodActivity() {
     private lateinit var binding: ActivityBrowserBinding
     private lateinit var store: ServerStore
     private var serverUrl: String = ""
+    @Volatile private var mainFrameUrl: String = ""
+    @Volatile private var busy = false
+    private var requestedRefreshRate = 0f
+    private val relaxRefreshRate = Runnable { applyRefreshRate(0f) }
+    private val scanner =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val url = result.data?.getStringExtra(ScannerActivity.EXTRA_URL).orEmpty()
+            if (result.resultCode != RESULT_OK || url.isEmpty()) return@registerForActivityResult
+            val server = Server(ServerUrl.suggestedName(url).ifEmpty { url }, url, System.currentTimeMillis())
+            if (!store.add(server)) toast(getString(R.string.server_duplicate))
+            switchTo(store.all().firstOrNull { it.url == url }?.url ?: return@registerForActivityResult)
+        }
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             dispatchNotificationPermission(granted)
@@ -66,12 +81,17 @@ class BrowserActivity : NodActivity() {
         setLightSystemBars(!isNightMode())
         store = ServerStore(this)
         serverUrl = savedInstanceState?.getString(STATE_URL) ?: intent.getStringExtra(EXTRA_URL).orEmpty()
+        if (serverUrl.isNotEmpty()) store.rememberLast(serverUrl)
         configureWebView()
         ensureNotificationChannel()
         binding.retry.setOnClickListener { reload() }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (binding.webView.canGoBack()) binding.webView.goBack() else finish()
+                when {
+                    binding.errorPanel.visibility == View.VISIBLE -> chooseServer()
+                    binding.webView.canGoBack() -> binding.webView.goBack()
+                    else -> moveTaskToBack(true)
+                }
             }
         })
         val restored = savedInstanceState != null && binding.webView.restoreState(savedInstanceState) != null
@@ -87,11 +107,75 @@ class BrowserActivity : NodActivity() {
     override fun onResume() {
         super.onResume()
         binding.webView.onResume()
+        ReplyWatchService.stop(this)
+        NotificationManagerCompat.from(this).cancelAll()
     }
 
     override fun onPause() {
         CookieManager.getInstance().flush()
+        if (busy && NotificationManagerCompat.from(this).areNotificationsEnabled()) ReplyWatchService.start(this)
         super.onPause()
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        val web = binding.webView
+        web.removeCallbacks(relaxRefreshRate)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> applyRefreshRate(fastestRefreshRate())
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> web.postDelayed(relaxRefreshRate, 2_500)
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun fastestRefreshRate(): Float {
+        val display = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display else null)
+            ?: windowManager.defaultDisplay
+        val now = display.mode
+        return display.supportedModes
+            .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }
+            .maxOfOrNull { it.refreshRate }
+            ?.coerceAtLeast(now.refreshRate) ?: now.refreshRate
+    }
+
+    private fun applyRefreshRate(rate: Float) {
+        if (rate == requestedRefreshRate) return
+        requestedRefreshRate = rate
+        window.attributes = window.attributes.apply { preferredRefreshRate = rate }
+    }
+
+    private fun chooseServer() {
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_CHOOSE, true)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        )
+        finish()
+    }
+
+    private fun switchTo(url: String) {
+        if (url == serverUrl) return
+        serverUrl = url
+        store.rememberLast(url)
+        load(url)
+        binding.webView.clearHistory()
+    }
+
+    private fun serversJson(): String {
+        val origin = serverUrl.toUri()
+        val array = JSONArray()
+        store.all().forEach { server ->
+            val uri = server.url.toUri()
+            val current = uri.scheme == origin.scheme && uri.host == origin.host && uri.port == origin.port
+            array.put(JSONObject().put("name", server.name).put("url", server.url).put("current", current))
+        }
+        return array.toString()
+    }
+
+    private fun trustedFrame(): Boolean {
+        val frame = mainFrameUrl.toUri()
+        val origin = serverUrl.toUri()
+        return frame.scheme == origin.scheme && frame.host == origin.host && frame.port == origin.port
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -121,6 +205,9 @@ class BrowserActivity : NodActivity() {
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
+            cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
+            offscreenPreRaster = true
+            mediaPlaybackRequiresUserGesture = true
             setSupportZoom(true)
             builtInZoomControls = true
             displayZoomControls = false
@@ -161,6 +248,7 @@ class BrowserActivity : NodActivity() {
         }
         web.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                mainFrameUrl = url.orEmpty()
                 hideError()
             }
 
@@ -282,6 +370,27 @@ class BrowserActivity : NodActivity() {
         fun cancel(tag: String) {
             runOnUiThread { cancelNotification(tag) }
         }
+
+        @JavascriptInterface
+        fun busy(value: Boolean) {
+            if (trustedFrame()) this@BrowserActivity.busy = value
+            if (!value) runOnUiThread { ReplyWatchService.stop(this@BrowserActivity) }
+        }
+
+        @JavascriptInterface
+        fun servers(): String = if (trustedFrame()) serversJson() else "[]"
+
+        @JavascriptInterface
+        fun openServer(url: String) {
+            if (!trustedFrame()) return
+            runOnUiThread { store.all().firstOrNull { it.url == url }?.let { switchTo(it.url) } }
+        }
+
+        @JavascriptInterface
+        fun addServer() {
+            if (!trustedFrame()) return
+            runOnUiThread { scanner.launch(Intent(this@BrowserActivity, ScannerActivity::class.java)) }
+        }
     }
 
     private fun load(url: String) {
@@ -307,6 +416,7 @@ class BrowserActivity : NodActivity() {
             previous.port == next.port
         if (!sameOrigin || !previous.path.orEmpty().endsWith(PAIRING_PATH)) return
         val updated = store.updateUrl(serverUrl, current) ?: return
+        mainFrameUrl = current
         serverUrl = updated
     }
 

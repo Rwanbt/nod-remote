@@ -8,6 +8,7 @@ type NativeBridge = {
   requestNotificationPermission?: () => void;
   notify?: (title: string, body: string, tag: string) => void;
   cancel?: (tag: string) => void;
+  busy?: (value: boolean) => void;
 };
 
 export type ShownNotification = {
@@ -16,6 +17,10 @@ export type ShownNotification = {
 };
 
 const nativeBridge = () => (window as Window & { nodNative?: NativeBridge }).nodNative;
+
+export function reportNativeBusy(value: boolean) {
+  nativeBridge()?.busy?.(value);
+}
 
 const nativeNotifications = () =>
   !desktopSettingsAvailable() && typeof nativeBridge()?.notify === 'function';

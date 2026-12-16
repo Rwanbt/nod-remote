@@ -35,6 +35,16 @@ class ServerStore(context: Context) {
 
     fun remove(url: String) {
         save(all().filterNot { it.url == url })
+        if (lastUrl() == url) preferences.edit { remove(KEY_LAST) }
+    }
+
+    fun lastUrl(): String? {
+        val url = preferences.getString(KEY_LAST, null) ?: return null
+        return url.takeIf { last -> all().any { it.url == last } }
+    }
+
+    fun rememberLast(url: String) {
+        preferences.edit { putString(KEY_LAST, url) }
     }
 
     fun updateUrl(previous: String, current: String): String? {
@@ -43,6 +53,7 @@ class ServerStore(context: Context) {
         if (items.none { it.url == previous }) return null
         if (items.any { it.url == current }) return null
         save(items.map { if (it.url == previous) it.copy(url = current) else it })
+        if (preferences.getString(KEY_LAST, null) == previous) rememberLast(current)
         return current
     }
 
@@ -57,6 +68,7 @@ class ServerStore(context: Context) {
     private companion object {
         const val FILE_NAME = "nod_servers"
         const val KEY_SERVERS = "servers"
+        const val KEY_LAST = "last"
     }
 }
 

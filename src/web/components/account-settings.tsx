@@ -14,7 +14,6 @@ import {
 import { DataSharing } from './data-sharing';
 import { LocalFilesSettings } from './local-files-settings';
 import { ComputerUseSettings } from './computer-use-settings';
-import { MobileAccessSettings } from './remote-access-settings';
 import { ModelSettings } from './models';
 import { VoiceSettings } from './voice-settings';
 import { Memory, type MemoryNavigationState } from '../pages/memory';
@@ -431,7 +430,6 @@ export function AccountSettings({
                     </h2>
                     <ComputerUseSettings />
                   </section>
-                  <MobileAccessSettings headingId={`${id}-mobile`} />
                   <section
                     className="settings-category settings-privacy"
                     aria-labelledby={`${id}-privacy`}

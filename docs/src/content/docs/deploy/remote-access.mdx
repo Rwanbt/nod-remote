@@ -25,7 +25,7 @@ The tunnel is a TLS connection out of your computer to the OpenTunnel relay. Not
 
 ## Pair a phone
 
-1. On the computer, open the panel and select **Generate a pairing code**.
+1. On the computer, open **Channels → Mobile access** and select **Connect**, or open the panel and select **Generate a pairing code**.
 2. Scan the QR code with the phone's camera.
 3. Type the six-digit code shown next to the QR code.
 
@@ -37,7 +37,13 @@ Nod's own access key never reaches the phone. The companion adds it to each requ
 
 Open the tunnel address in Chrome, then **⋮ → Add to Home screen**. The companion serves a web app manifest, icons and a service worker, so Nod starts full screen from its own icon.
 
-A native Android package lives in `apps/android`. It adds the built-in QR scanner and a list of saved computers on top of the same web interface. Build a debug package with:
+A native Android package lives in `apps/android`. It adds the built-in QR scanner and saved computers on top of the same web interface:
+
+- it reopens the last computer you used at launch; the computer list appears only on first run or when that computer cannot be reached and you press back;
+- **Channels → Computers** lists the saved computers, switches between them and adds a new one with the scanner;
+- while Nod is working on a reply and the app goes to the background, a silent ongoing notification keeps the app alive so the reply notification arrives; it stops when the reply is done, when you return to the app, or after 30 minutes.
+
+Build a debug package with:
 
 ```sh
 cd apps/android
@@ -57,7 +63,9 @@ NOD_DATA_ROOT="$HOME/.local/share/nod-fork/profiles/local" PORT=4310 node remote
 
 Start both with the same port. `NOD_DATA_ROOT` is the app's profile folder, where the companion reads `access-key` and keeps `remote/` beside it. Without `NOD_DESKTOP_PORT`, the app picks a free port and the companion has to be started with that port.
 
-In the desktop app, **Settings → Mobile access** shows the panel inside the page: the tunnel address, the pairing QR code and the paired devices. The panel is served by the companion, so the section says when it is not running.
+In the desktop app, **Channels → Mobile access** works like the other channels: **Connect** opens a dialog with the pairing QR code, the PIN and the paired phones, each of which you can revoke. It reads the companion, so it says when the companion is not running.
+
+The companion compresses text responses (Brotli or gzip) on the way through the tunnel, and the service worker keeps Nod's versioned `/assets/` files after the first visit, so later launches load only what changed.
 
 ## What the tunnel exposes
 

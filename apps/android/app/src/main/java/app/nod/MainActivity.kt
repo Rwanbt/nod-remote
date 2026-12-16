@@ -15,6 +15,10 @@ import java.util.Date
 
 class MainActivity : NodActivity() {
 
+    companion object {
+        const val EXTRA_CHOOSE = "app.nod.extra.CHOOSE"
+    }
+
     private lateinit var binding: ActivityServersBinding
     private lateinit var store: ServerStore
     private val dateFormat: DateFormat = DateFormat.getDateInstance(DateFormat.MEDIUM)
@@ -28,11 +32,19 @@ class MainActivity : NodActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        store = ServerStore(this)
+        val last = store.lastUrl()
+        if (savedInstanceState == null && last != null && !intent.getBooleanExtra(EXTRA_CHOOSE, false)) {
+            store.all().firstOrNull { it.url == last }?.let { server ->
+                open(server)
+                finish()
+                return
+            }
+        }
         binding = ActivityServersBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.root.applySystemBarPadding()
         setLightSystemBars(!isNightMode())
-        store = ServerStore(this)
         binding.addServer.setOnClickListener {
             scanner.launch(Intent(this, ScannerActivity::class.java))
         }

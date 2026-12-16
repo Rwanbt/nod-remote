@@ -335,3 +335,38 @@
     width: 100%;
   }
 }
+
+.mobile-access-dialog .mobile-access-pairing {
+  margin: 24px 0 8px;
+}
+
+.mobile-access-pin {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+
+.mobile-access-waiting {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin: 24px 0 8px;
+}
+
+.mobile-access-devices {
+  display: grid;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.mobile-access-devices h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.mobile-server-current {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
