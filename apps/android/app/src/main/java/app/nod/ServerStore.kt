@@ -39,8 +39,10 @@ class ServerStore(context: Context) {
     }
 
     fun lastUrl(): String? {
-        val url = preferences.getString(KEY_LAST, null) ?: return null
-        return url.takeIf { last -> all().any { it.url == last } }
+        val servers = all()
+        val url = preferences.getString(KEY_LAST, null)
+            ?: return servers.singleOrNull()?.url
+        return url.takeIf { last -> servers.any { it.url == last } }
     }
 
     fun rememberLast(url: String) {
